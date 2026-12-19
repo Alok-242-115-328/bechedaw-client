@@ -1,0 +1,108 @@
+﻿"use client";
+import { useEffect, useState } from "react";
+import { DashboardShell } from "@/components/layout/DashboardShell";
+import { apiGet, apiPatch } from "@/lib/api";
+import { ReceiptModal, fulfillmentCopy, orderStatusLabel } from "@/components/ui/ReceiptModal";
+import { applyOrderFlow, effectiveStatus, notifyOrdersRefresh, orderSyncKey, subscribeOrderData } from "@/lib/orderFlow";
+import toast from "react-hot-toast";
+
+function DateTimeCell({ value }: { value?: string }) {
+  const d = value ? new Date(value) : null;
+  const valid = d && !Number.isNaN(d.getTime());
+  return (
+    <div className="leading-tight">
+      <div className="font-semibold text-emerald-600 dark:text-emerald-400">{valid ? d.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" }) : "—"}</div>
+      <div className="mt-0.5 text-xs font-medium text-emerald-700/90 dark:text-emerald-300/90">{valid ? d.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" }) : "—"}</div>
+    </div>
+  );
+}
+
+function statusClasses(status: string) {
+  if (status === "cancelled") return "bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300";
+  if (status === "confirmed" || status === "delivered" || status === "received") return "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300";
+  if (status === "shipped") return "bg-sky-100 text-sky-700 dark:bg-sky-900/40 dark:text-sky-300";
+  return "bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300";
+}
+
+export default function SellerSalesPage() {
+  const [orders, setOrders] = useState<any[]>([]);
+  const [selectedId, setSelectedId] = useState<string>("");
+
+  const load = async () => {
+    try {
+      const r = await apiGet<{ data: any[] }>("/api/orders/seller");
+      setOrders((Array.isArray(r.data) ? r.data : []).map(applyOrderFlow));
+    } catch {
+      setOrders([]);
+    }
+  };
+
+  useEffect(() => {
+    load();
+    const unsubscribe = subscribeOrderData(load);
+    return unsubscribe;
+  }, []);
+
+  const setStatus = async (id: string, status: string) => {
+    try {
+      await apiPatch(`/api/orders/${id}/status`, { status });
+      notifyOrdersRefresh();
+      toast.success("Order updated");
+      await load();
+    } catch (e: any) {
+      toast.error(e.message);
+    }
+  };
+
+  const ship = async (id: string) => {
+    try {
+      await apiPatch(`/api/orders/${id}/status`, { status: "shipped" });
+      notifyOrdersRefresh();
+      toast.success("Order marked as shipped");
+      await load();
+    } catch (e: any) {
+      toast.error(e.message);
+    }
+  };
+
+  const selected = orders.find((order) => String(order._id) === selectedId) || null;
+
+  return (
+    <DashboardShell role="seller" title="Sales / Orders">
+      <div className="card overflow-x-auto">
+        <table className="min-w-full text-sm">
+          <thead className="bg-slate-50 text-left text-slate-600 dark:bg-slate-900 dark:text-slate-300"><tr><th className="p-3">Item</th><th className="p-3">Buyer</th><th className="p-3">Amount</th><th className="p-3">Date &amp; Time</th><th className="p-3">Status</th><th className="p-3">Payment</th><th className="p-3">Update</th><th className="p-3">Pay Details</th></tr></thead>
+          <tbody>
+            {orders.map((o) => {
+              const status = effectiveStatus(o);
+              return (
+                <tr key={o._id} className="border-t dark:border-slate-800">
+                  <td className="p-3">{o.listing?.title}</td>
+                  <td className="p-3">{o.buyer?.name}</td>
+                  <td className="p-3">${Number(o.amount).toLocaleString()}</td>
+                  <td className="p-3 whitespace-nowrap"><DateTimeCell value={o.createdAt || o.updatedAt} /></td>
+                  <td className="p-3">
+                    <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${statusClasses(status)}`}>{orderStatusLabel(status, "seller-sales")}</span>
+                  </td>
+                  <td className="p-3">{String(o.paymentStatus || "").toLowerCase() === "paid" ? <span className="inline-flex rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-semibold text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300">Paid</span> : <span className="inline-flex rounded-full bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-700 dark:bg-amber-900/40 dark:text-amber-300">Pending</span>}</td>
+                  <td className="p-3">
+                    <div className="flex flex-wrap items-center gap-2">
+                      {(status === "pending" || status === "cancelled") && <button type="button" onClick={() => setStatus(o._id, "confirmed")} className="btn-outline px-2.5 py-1.5 text-xs">Confirm</button>}
+                      {status === "pending" && <button type="button" onClick={() => setStatus(o._id, "cancelled")} className="btn-outline px-2.5 py-1.5 text-xs">Cancel</button>}
+                      {status === "confirmed" && <button type="button" onClick={() => ship(o._id)} className="rounded-lg bg-emerald-600 px-2.5 py-1.5 text-xs font-semibold text-white transition hover:bg-emerald-700 dark:bg-emerald-500 dark:hover:bg-emerald-600">Ship</button>}
+                      {status === "shipped" && <div className="leading-tight"><span className="inline-flex rounded-full bg-sky-100 px-2.5 py-1 text-xs font-semibold text-sky-700 dark:bg-sky-900/40 dark:text-sky-300">Shipped / Awaiting buyer</span><div className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">Seller shipped the product</div></div>}
+                      {(status === "delivered" || status === "received") && <div className="leading-tight"><span className="inline-flex rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-semibold text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300">Completed</span><div className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">{fulfillmentCopy(status)}</div></div>}
+                    </div>
+                  </td>
+                  <td className="p-3"><button type="button" onClick={() => setSelectedId(String(o._id))} className="btn-outline px-3 py-2 text-xs">Pay Details</button></td>
+                </tr>
+              );
+            })}
+            {!orders.length && <tr><td className="p-6 text-slate-500" colSpan={8}>No sales yet.</td></tr>}
+          </tbody>
+        </table>
+      </div>
+      <ReceiptModal order={selected} syncKey={orderSyncKey(selected)} statusContext="seller-sales" onClose={() => setSelectedId("")} />
+    </DashboardShell>
+  );
+}

@@ -1,0 +1,73 @@
+﻿"use client";
+import { useEffect, useState } from "react";
+import { DashboardShell } from "@/components/layout/DashboardShell";
+import { apiGet } from "@/lib/api";
+import { ReceiptModal, fulfillmentCopy, orderStatusLabel } from "@/components/ui/ReceiptModal";
+import { applyOrderFlow, effectiveStatus, orderSyncKey, subscribeOrderData } from "@/lib/orderFlow";
+
+function DateTimeCell({ value }: { value?: string }) {
+  const d = value ? new Date(value) : null;
+  const valid = d && !Number.isNaN(d.getTime());
+  return (
+    <div className="leading-tight">
+      <div className="font-semibold text-emerald-600 dark:text-emerald-400">{valid ? d.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" }) : "—"}</div>
+      <div className="mt-0.5 text-xs font-medium text-emerald-700/90 dark:text-emerald-300/90">{valid ? d.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" }) : "—"}</div>
+    </div>
+  );
+}
+
+function statusClasses(status: string) {
+  if (status === "cancelled") return "bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300";
+  if (status === "confirmed" || status === "delivered" || status === "received") return "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300";
+  if (status === "shipped") return "bg-sky-100 text-sky-700 dark:bg-sky-900/40 dark:text-sky-300";
+  return "bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300";
+}
+
+export default function AdminOrdersPage() {
+  const [orders, setOrders] = useState<any[]>([]);
+  const [payments, setPayments] = useState<any[]>([]);
+  const [selectedId, setSelectedId] = useState<string>("");
+
+  const load = async () => {
+    try {
+      const r = await apiGet<{ data: any[] }>("/api/orders/admin/all");
+      setOrders((Array.isArray(r.data) ? r.data : []).map(applyOrderFlow));
+    } catch {
+      setOrders([]);
+    }
+  };
+
+  useEffect(() => {
+    load();
+    apiGet<{ data: any[] }>("/api/payments/admin/all").then((r) => setPayments(Array.isArray(r.data) ? r.data : [])).catch(() => setPayments([]));
+    const onFocus = () => load();
+    window.addEventListener("focus", onFocus);
+    const unsubscribe = subscribeOrderData(load);
+    return () => { window.removeEventListener("focus", onFocus); unsubscribe(); };
+  }, []);
+
+  const selected = orders.find((order) => String(order._id) === selectedId) || null;
+
+  return (
+    <DashboardShell role="admin" title="Orders & Transactions">
+      <div className="card overflow-x-auto mb-6">
+        <div className="p-4 font-semibold border-b dark:border-slate-800">Orders</div>
+        <table className="min-w-full text-sm"><thead className="bg-slate-50 text-left text-slate-600 dark:bg-slate-900 dark:text-slate-300"><tr><th className="p-3">Item</th><th className="p-3">Buyer</th><th className="p-3">Seller</th><th className="p-3">Amount</th><th className="p-3">Date &amp; Time</th><th className="p-3">Status</th><th className="p-3">Payment</th><th className="p-3">Pay Details</th></tr></thead>
+          <tbody>{orders.map((o) => {
+            const status = effectiveStatus(o);
+            return <tr key={o._id} className="border-t dark:border-slate-800"><td className="p-3">{o.listing?.title}</td><td className="p-3">{o.buyer?.name}</td><td className="p-3">{o.seller?.name}</td><td className="p-3">${Number(o.amount).toLocaleString()}</td><td className="p-3 whitespace-nowrap"><DateTimeCell value={o.createdAt || o.updatedAt} /></td><td className="p-3"><div className="leading-tight"><span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${statusClasses(status)}`}>{orderStatusLabel(status, "admin")}</span>{fulfillmentCopy(status) && <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">{fulfillmentCopy(status)}</p>}</div></td><td className="p-3 capitalize">{o.paymentStatus}</td><td className="p-3"><button type="button" onClick={() => setSelectedId(String(o._id))} className="btn-outline px-3 py-2 text-xs">Pay Details</button></td></tr>;
+          })}
+          {!orders.length && <tr><td className="p-6 text-slate-500" colSpan={8}>No orders.</td></tr>}</tbody>
+        </table>
+      </div>
+      <div className="card overflow-x-auto">
+        <div className="p-4 font-semibold border-b dark:border-slate-800">Transactions / Payments</div>
+        <table className="min-w-full text-sm"><thead className="bg-slate-50 text-left text-slate-600 dark:bg-slate-900 dark:text-slate-300"><tr><th className="p-3">Tx ID</th><th className="p-3">Buyer</th><th className="p-3">Amount</th><th className="p-3">Method</th><th className="p-3">Status</th></tr></thead>
+          <tbody>{payments.map(p=>(<tr key={p._id} className="border-t dark:border-slate-800"><td className="p-3 font-mono text-xs">{p.transactionId}</td><td className="p-3">{p.buyer?.name}</td><td className="p-3">${Number(p.amount).toLocaleString()}</td><td className="p-3">{p.method}</td><td className="p-3 capitalize">{p.status}</td></tr>))}
+          {!payments.length && <tr><td className="p-6 text-slate-500" colSpan={5}>No payments.</td></tr>}</tbody>
+        </table>
+      </div>
+      <ReceiptModal order={selected} syncKey={orderSyncKey(selected)} statusContext="admin" onClose={() => setSelectedId("")} />
+    </DashboardShell>
+  );
+}
