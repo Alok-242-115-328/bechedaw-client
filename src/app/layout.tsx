@@ -27,44 +27,44 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <style
             dangerouslySetInnerHTML={{
               __html: `
-                @keyframes becDepthWave {
+                @keyframes becCornerDepth {
                   0% {
-                    background-position: 0% 50%;
-                    opacity: 0.72;
-                  }
-                  25% {
-                    background-position: 38% 50%;
-                    opacity: 0.95;
-                  }
-                  50% {
-                    background-position: 75% 50%;
-                    opacity: 1;
-                  }
-                  75% {
-                    background-position: 100% 50%;
+                    background-position: 0% 0%;
                     opacity: 0.88;
                   }
+                  25% {
+                    background-position: 100% 0%;
+                    opacity: 1;
+                  }
+                  50% {
+                    background-position: 100% 100%;
+                    opacity: 0.92;
+                  }
+                  75% {
+                    background-position: 0% 100%;
+                    opacity: 1;
+                  }
                   100% {
-                    background-position: 0% 50%;
-                    opacity: 0.72;
+                    background-position: 0% 0%;
+                    opacity: 0.88;
                   }
                 }
               `,
             }}
           />
 
-          {/* Left-to-right color depth sweep (emerald -> deep blue -> normal blue) */}
+          {/* Corner-to-corner multi-color depth wave (Deep Green + Light Blue + Pink + Purple) */}
           <div
             aria-hidden="true"
             style={{
-              backgroundSize: "260% 100%",
-              animation: "becDepthWave 14s ease-in-out infinite",
+              backgroundSize: "300% 300%",
+              animation: "becCornerDepth 7s ease-in-out infinite",
             }}
-            className="pointer-events-none fixed inset-0 -z-10 bg-[linear-gradient(90deg,rgba(16,185,129,0.08)_0%,rgba(16,185,129,0.18)_22%,rgba(14,116,144,0.22)_46%,rgba(30,58,138,0.34)_72%,rgba(59,130,246,0.18)_90%,rgba(16,185,129,0.10)_100%)] dark:bg-[linear-gradient(90deg,rgba(16,185,129,0.10)_0%,rgba(16,185,129,0.22)_24%,rgba(15,118,110,0.28)_48%,rgba(23,37,84,0.48)_74%,rgba(37,99,235,0.24)_92%,rgba(16,185,129,0.12)_100%)]"
+            className="pointer-events-none fixed inset-0 -z-10 bg-[linear-gradient(135deg,rgba(6,78,59,0.42)_0%,rgba(15,23,42,0.44)_24%,rgba(56,189,248,0.28)_48%,rgba(236,72,153,0.24)_70%,rgba(147,51,234,0.30)_86%,rgba(5,46,22,0.42)_100%)] dark:bg-[linear-gradient(135deg,rgba(6,78,59,0.48)_0%,rgba(14,165,233,0.26)_26%,rgba(236,72,153,0.20)_50%,rgba(147,51,234,0.28)_74%,rgba(6,95,70,0.42)_100%)]"
           />
 
           <Navbar />
-          <div className="relative z-10 min-h-[calc(100vh-4rem)] bg-[radial-gradient(700px_260px_at_80%_0%,rgba(16,185,129,0.06),transparent_65%)] dark:bg-[radial-gradient(700px_260px_at_80%_0%,rgba(16,185,129,0.08),transparent_65%)]">
+          <div className="relative z-10 min-h-[calc(100vh-4rem)] bg-[radial-gradient(700px_260px_at_80%_0%,rgba(15,23,42,0.22),transparent_68%)] dark:bg-[radial-gradient(700px_260px_at_80%_0%,rgba(16,185,129,0.10),transparent_65%)]">
             {children}
           </div>
           <Footer />
