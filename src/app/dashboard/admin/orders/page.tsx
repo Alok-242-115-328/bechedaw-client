@@ -42,7 +42,7 @@ function OrdersOrbitalLoader() {
     >
       <div
         className="relative h-12 w-12 animate-spin"
-        style={{ animationDuration: "1.1s" }}
+        style={{ animationDuration: "4s" }}
       >
         {dots.map((dot, idx) => (
           <span
