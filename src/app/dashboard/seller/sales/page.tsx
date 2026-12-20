@@ -19,7 +19,7 @@ function DateTimeCell({ value }: { value?: string }) {
 
 function statusClasses(status: string) {
   if (status === "cancelled") return "bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300";
-  if (status === "confirmed" || status === "delivered" || status === "received") return "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300";
+  if (status === "confirmed" || status === "delivered" || status === "delivered") return "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300";
   if (status === "shipped") return "bg-sky-100 text-sky-700 dark:bg-sky-900/40 dark:text-sky-300";
   return "bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300";
 }

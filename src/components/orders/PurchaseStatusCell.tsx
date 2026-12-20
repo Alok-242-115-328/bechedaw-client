@@ -12,7 +12,7 @@ function valueOrNotProvided(value?: string) {
 }
 
 function statusClasses(status: string) {
-  if (status === "confirmed" || status === "delivered" || status === "received") return "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300";
+  if (status === "confirmed" || status === "delivered") return "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300";
   if (status === "shipped") return "bg-sky-100 text-sky-700 dark:bg-sky-900/40 dark:text-sky-300";
   return "bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300";
 }
@@ -109,14 +109,14 @@ export function PurchaseStatusCell({ order, admin, onReceive }: { order: any; ad
         <div className="flex flex-wrap items-center gap-2">
           <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${statusClasses(status)}`}>{orderStatusLabel(status)}</span>
           <ArrowRight className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
-          <button type="button" onClick={() => onReceive(String(order._id))} className="rounded-lg bg-emerald-600 px-2.5 py-1.5 text-xs font-semibold text-white transition hover:bg-emerald-700 dark:bg-emerald-500 dark:hover:bg-emerald-600">Received</button>
+          <button type="button" onClick={() => onReceive(String(order._id))} className="rounded-lg bg-emerald-600 px-2.5 py-1.5 text-xs font-semibold text-white transition hover:bg-emerald-700 dark:bg-emerald-500 dark:hover:bg-emerald-600">delivered</button>
         </div>
         <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">{fulfillmentCopy(status)}</p>
       </div>
     );
   }
 
-  if (status === "delivered" || status === "received") {
+  if (status === "delivered") {
     const listingId = String(order?.listing?._id || order?.listing || order?.listingId || "");
     return (
       <div className="min-w-[150px]">

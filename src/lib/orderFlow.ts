@@ -1,6 +1,6 @@
 "use client";
 
-export type FulfillmentStatus = "pending" | "confirmed" | "cancelled" | "shipped" | "delivered" | "received";
+export type FulfillmentStatus = "pending" | "confirmed" | "cancelled" | "shipped" | "delivered" ;
 
 export type AdminContact = {
   name: string;
@@ -49,7 +49,7 @@ function patchFlow(id: string, patch: OrderFlowEntry) {
 
 export function effectiveStatus(order: any): FulfillmentStatus {
   const raw = String(order?.rawStatus || order?.status || "pending").toLowerCase();
-  if (raw === "received") return "received";
+ if (raw === "delivered" || raw === "completed") return "delivered";
   if (raw === "delivered" || raw === "completed") return "delivered";
   if (raw === "shipped") return "shipped";
   if (raw === "cancelled") return "cancelled";

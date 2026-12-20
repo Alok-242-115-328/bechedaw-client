@@ -54,7 +54,7 @@ export default function SellerPurchasesPage() {
 
   const receive = async (id: string) => {
     try {
-      await apiPatch(`/api/orders/${id}/status`, { status: "received" });
+      await apiPatch(`/api/orders/${id}/status`, { status: "delivered" });
       notifyOrdersRefresh();
       toast.success("Order marked as received");
       await load();
