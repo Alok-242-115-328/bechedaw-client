@@ -1,25 +1,28 @@
-# Bechedaw.com — Backend (`bechedaw-server`)
+# Bechedaw.com — Frontend (`bechedaw-client`)
 
-REST API and webhook service for **Bechedaw.com**, built with **Node.js**, **Express**, and **MongoDB / Mongoose**, supporting authenticated role workflows, Stripe payment verification, state-machine order guards, and live bill/order payloads.
+A full-stack pre-owned marketplace web application built with **Next.js**, **React**, **TypeScript**, and **Tailwind CSS**, supporting light/dark themes, role-based dashboards, Stripe webhook-backed checkout, and live multi-table order/bill synchronization.
 
-- **live linked:** https://bechedaw-client-ruby.vercel.app
+- **Live Deployment:** https://bechedaw-client-ruby.vercel.app
 
-## Core Responsibilities
+## Key Features
 
-- **Order State Machine & Guards:**
-  - `pending` (`Waiting`) → `confirmed` or `cancelled`
-  - `cancelled` → `confirmed` (re-confirmation supported)
-  - `confirmed` → `shipped` only (rejects `confirmed` → `cancelled` with `400` / `409`)
-  - `shipped` → `delivered` / `received` only (requires `paymentStatus === "paid"` and ownership validation; persists `deliveredAt`)
-  - `delivered` / `received` → terminal state (blocks regressions)
-- **Live Order & Bill Payloads:** Returns fresh `status`, `paymentStatus`, `shippedAt`, and `deliveredAt` across Admin Orders, Seller Sales & Orders, Seller My Purchases, and Buyer My Orders (including Pay Details / Bill views).
-- **Admin Contact Serialization:** Provides a shared `getAdminContact()` helper returning sanitized admin profile fields (`name`, `email`, `phone`, `address`, `avatar`) without exposing credentials or tokens.
+- **Marketplace & Role Dashboards:** Browse listings, categories, wishlists, customer reviews, seller listing management, admin approval/rejection workflows, and dedicated Buyer, Seller, and Admin dashboards.
+- **Order Lifecycle UI (`Waiting` → `Confirmed` → `Shipped` → `Received` / `Completed`):**
+  - **Seller (`Sales / Orders`):** `Waiting` (`Confirm` / `Cancel`), re-confirm support on `Cancelled`, locked `Confirmed` state with green `Ship` button, locked `Shipped` badge (`Seller shipped the product`), and final `Completed` state (`Buyer received the product`).
+  - **Buyer (`My Orders`) & Seller (`My Purchases`):** Displays a green `Received` button beside `Shipped` with the `Seller shipped the product` caption; clicking `Received` removes the button, updates status to `Received`, and displays `Buyer received the product`.
+  - **Admin (`Orders`):** Live order status synchronization with delivery captions (`Seller shipped the product` / `Buyer received the product`) without altering `Transactions` routes.
+- **4-View Bill & Pay Details Sync:** Synchronizes live order status and lower delivery comments across:
+  1. Admin Orders (`Pay Details`)
+  2. Seller Sales & Orders (`Pay Details`)
+  3. Seller My Purchases (`Bill`)
+  4. Buyer My Orders (`Bill`)
+- **Admin Profile & Cancelled Popover Sync:** Editable `Name`, `Phone`, `Address`, and avatar in Admin Profile (read-only `Email`) synced to the floating `Contact to your admin` popover on cancelled orders (with copyable phone and security note).
 
-## Payment & Webhook Architecture
+## Payment Notes
 
-- **Stripe Webhooks:** Verifies signatures, handles idempotent payment updates, and sets `paymentStatus: "paid"` before fulfillment transitions.
-- **SSLCommerz:** Under development; excluded from active fulfillment guards.
-- **Cash on Delivery (COD):** Not required for this assignment flow.
+- **Stripe:** Primary card checkout with webhook-verified `paid` status.
+- **SSLCommerz:** Marked as *Under Development / Coming Soon*.
+- **Cash on Delivery (COD):** Intentionally omitted; order completion guards rely on `paymentStatus === "paid"`.
 
 ## Local Setup
 
@@ -28,19 +31,9 @@ npm install
 npm run dev
 ```
 
-### Environment Variables (`.env`)
+## Verification Checklist
 
-```env
-PORT=5000
-MONGODB_URI=mongodb+srv://<user>:<password>@<cluster>/<db>
-JWT_SECRET=your_jwt_secret
-STRIPE_SECRET_KEY=sk_test_your_key_here
-STRIPE_WEBHOOK_SECRET=whsec_your_webhook_secret
-CLIENT_URL=[https://bechedaw-client-ruby.vercel.app](https://bechedaw-client-ruby.vercel.app)
-```
-
-## API & Guard Checks
-
-- Invalid status transitions return `400` or `409`.
-- Unpaid orders cannot transition to `shipped` or `delivered` / `received`.
-- Bill and order endpoints remain consistent across Admin, Seller, and Buyer views.
+- Confirm `Confirmed` orders cannot be cancelled from the UI.
+- Verify green `Ship` (Seller) and green `Received` (Buyer / My Purchases) transitions.
+- Confirm all 4 Bill / Pay Details modals show the latest status and matching delivery comment.
+- Confirm Admin Profile edits immediately reflect in the cancelled-order popover.
