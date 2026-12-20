@@ -2,6 +2,7 @@
 Frontend (`bechedaw-client`)
 
 #Admin:
+
 #Pass:
 
 A full-stack pre-owned marketplace web application built with **Next.js**, **React**, **TypeScript**, and **Tailwind CSS**, supporting light/dark themes, role-based dashboards, Stripe webhook-backed checkout, and live multi-table order/bill synchronization.
