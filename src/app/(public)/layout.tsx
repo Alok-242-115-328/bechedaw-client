@@ -1,85 +1,97 @@
 ﻿"use client";
 
-import React from "react";
+import React, { useEffect, useState } from "react";
 
-// ২টি মূল ৩ডি ছবি (আপনার public ফোল্ডারে bechedaw-3d-1.jpg এবং bechedaw-3d-2.jpg নামে সেভ করে রাখবেন)
 const BG_IMAGES = [
-  "/bechedaw-3d-1.jpg", // ৩ডি স্ট্যান্ড ব্যানার
-  "/bechedaw-3d-2.jpg", // ৩ডি মেটালিক ক্লোজ-আপ
+  "/bechedaw-3d-1.jpg", // ৩ডি স্ট্যান্ড ব্যানার (6jHrW7Fjnn9ApNCC.jpg)
+  "/bechedaw-3d-2.jpg", // ৩ডি মেটালিক ক্লোজ-আপ (2801817801246778040.jpg)
 ];
 
 export default function PublicLayout({ children }: { children: React.ReactNode }) {
+  const [activeIdx, setActiveIdx] = useState(0);
+
+  // প্রতি ১২ সেকেন্ড পর পর ছবি অটোমেটিক স্মুথলি পরিবর্তন হবে
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setActiveIdx((prev) => (prev === 0 ? 1 : 0));
+    }, 12000);
+    return () => clearInterval(interval);
+  }, []);
+
   return (
-    <div className="relative min-h-screen overflow-x-hidden bg-slate-950">
-      <style jsx global>{`
-        /* ১ম ছবি: বাম থেকে ডানে হেলে ধীর গতিতে মুভমেন্ট */
-        @keyframes driftLeftToRight {
+    <div className="relative min-h-screen bg-slate-950 text-white selection:bg-emerald-500 selection:text-white">
+      {/* 
+        Tailwind-এর মাধ্যমে কাস্টম কীফ্রেম ও প্যানিং অ্যানিমেশন
+        (আপনার global.css এ কোনো রুলস না থাকলেও এটি কাজ করবে)
+      */}
+      <style dangerouslySetInnerHTML={{ __html: `
+        @keyframes panLeftToRight {
           0% {
-            opacity: 0;
-            transform: translate3d(-8%, 2%, 0) rotate(-3deg) scale(1.12);
+            transform: translate3d(-6%, 0, 0) scale(1.1) rotate(-1deg);
           }
-          8%, 45% {
-            opacity: 1;
-            transform: translate3d(2%, -1%, 0) rotate(1deg) scale(1.02);
+          50% {
+            transform: translate3d(2%, -1%, 0) scale(1.03) rotate(0.5deg);
           }
-          52%, 100% {
-            opacity: 0;
-            transform: translate3d(10%, -3%, 0) rotate(3deg) scale(1.1);
+          100% {
+            transform: translate3d(6%, 0, 0) scale(1.1) rotate(1deg);
           }
         }
-
-        /* ২য় ছবি: ডান থেকে বামে হেলে ধীর গতিতে মুভমেন্ট */
-        @keyframes driftRightToLeft {
-          0%, 48% {
-            opacity: 0;
-            transform: translate3d(10%, -3%, 0) rotate(3deg) scale(1.12);
+        @keyframes panRightToLeft {
+          0% {
+            transform: translate3d(6%, 0, 0) scale(1.1) rotate(1deg);
           }
-          54%, 93% {
-            opacity: 1;
-            transform: translate3d(-2%, 1%, 0) rotate(-1deg) scale(1.02);
+          50% {
+            transform: translate3d(-2%, 1%, 0) scale(1.03) rotate(-0.5deg);
           }
-          98%, 100% {
-            opacity: 0;
-            transform: translate3d(-10%, 3%, 0) rotate(-3deg) scale(1.1);
+          100% {
+            transform: translate3d(-6%, 0, 0) scale(1.1) rotate(-1deg);
           }
         }
-
-        .bg-3d-left {
-          animation: driftLeftToRight 26s cubic-bezier(0.25, 1, 0.5, 1) infinite;
-          will-change: transform, opacity;
+        .anim-pan-ltr {
+          animation: panLeftToRight 24s ease-in-out infinite alternate;
         }
-
-        .bg-3d-right {
-          animation: driftRightToLeft 26s cubic-bezier(0.25, 1, 0.5, 1) infinite;
-          will-change: transform, opacity;
+        .anim-pan-rtl {
+          animation: panRightToLeft 24s ease-in-out infinite alternate;
         }
-      `}</style>
+      `}} />
 
-      {/* Full 100% Opacity 3D Moving Background Container */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none fixed inset-0 -z-20 select-none overflow-hidden"
+      {/* Full-Screen 3D Background Images with smooth Cross-Fade and Moving Effect */}
+      <div 
+        aria-hidden="true" 
+        className="pointer-events-none fixed inset-0 -z-30 select-none overflow-hidden bg-slate-950"
       >
-        {/* ১ম ছবি: বাম থেকে ডানে হেলে মুভিং */}
-        <img
-          src={BG_IMAGES[0]}
-          alt="Bechedaw 3D Left"
-          className="bg-3d-left absolute inset-0 h-full w-full object-cover opacity-100"
-        />
+        {/* ১ম ৩ডি ইমেজ: বাম থেকে ডানে মুভিং */}
+        <div 
+          className={`absolute inset-0 h-full w-full transition-opacity duration-[2500ms] ease-in-out ${
+            activeIdx === 0 ? "opacity-100" : "opacity-0"
+          }`}
+        >
+          <img
+            src={BG_IMAGES[0]}
+            alt="Bechedaw 3D Moving BG 1"
+            className="anim-pan-ltr h-full w-full object-cover"
+          />
+        </div>
 
-        {/* ২য় ছবি: ডান থেকে বামে হেলে মুভিং */}
-        <img
-          src={BG_IMAGES[1]}
-          alt="Bechedaw 3D Right"
-          className="bg-3d-right absolute inset-0 h-full w-full object-cover opacity-100"
-        />
+        {/* ২য় ৩ডি ইমেজ: ডান থেকে বামে মুভিং */}
+        <div 
+          className={`absolute inset-0 h-full w-full transition-opacity duration-[2500ms] ease-in-out ${
+            activeIdx === 1 ? "opacity-100" : "opacity-0"
+          }`}
+        >
+          <img
+            src={BG_IMAGES[1]}
+            alt="Bechedaw 3D Moving BG 2"
+            className="anim-pan-rtl h-full w-full object-cover"
+          />
+        </div>
 
-        {/* প্রাকৃতিক ডার্ক মোড গ্রিন টিন্ট ওভারলে (যাতে ফোরগ্রাউন্ড আর ৩ডি ব্যাকগ্রাউন্ডের ব্লেন্ডিং প্রফেশনাল হয়) */}
-        <div className="absolute inset-0 bg-gradient-to-t from-slate-950/40 via-transparent to-slate-950/20 mix-blend-multiply" />
+        {/* ডার্ক গ্রেডিয়েন্ট ওভারলে - যাতে ফোরগ্রাউন্ডের কনটেন্ট ও লেখা সুন্দর ও পরিষ্কার পড়া যায় */}
+        <div className="absolute inset-0 bg-gradient-to-b from-slate-950/40 via-transparent to-slate-950/50" />
       </div>
 
-      {/* Website Foreground Content (With shadow for readability) */}
-      <div className="relative z-10 drop-shadow-2xl">
+      {/* Website Content Area */}
+      <div className="relative z-10 min-h-screen">
         {children}
       </div>
     </div>
