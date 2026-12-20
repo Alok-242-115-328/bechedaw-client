@@ -55,7 +55,7 @@ export default function SellerOrdersPage() {
   const [loadingOrders, setLoadingOrders] = useState<boolean>(true);
   const load = () =>
     apiGet<{ data: any[] }>("/api/orders/seller")
-      .then((r) => setOrders(r.data))
+      .then((r) => setOrders(Array.isArray(r?.data) ? r.data : []))
       .catch(() => {})
       .finally(() => setLoadingOrders(false));
   useEffect(() => { load(); }, []);
