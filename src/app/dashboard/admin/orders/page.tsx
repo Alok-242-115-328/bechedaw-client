@@ -23,10 +23,46 @@ function statusClasses(status: string) {
   return "bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300";
 }
 
+function OrdersOrbitalLoader() {
+  const dots = [
+    { color: "bg-sky-500", angle: 0 },
+    { color: "bg-cyan-400", angle: 60 },
+    { color: "bg-teal-400", angle: 120 },
+    { color: "bg-emerald-500", angle: 180 },
+    { color: "bg-sky-400", angle: 240 },
+    { color: "bg-emerald-400", angle: 300 },
+  ];
+
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      aria-label="Loading orders"
+      className="flex items-center justify-center py-12"
+    >
+      <div
+        className="relative h-12 w-12 animate-spin"
+        style={{ animationDuration: "1.1s" }}
+      >
+        {dots.map((dot, idx) => (
+          <span
+            key={idx}
+            className="absolute inset-0 flex items-start justify-center"
+            style={{ transform: `rotate(${dot.angle}deg)` }}
+          >
+            <span className={`h-2.5 w-2.5 rounded-full ${dot.color}`} />
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export default function AdminOrdersPage() {
   const [orders, setOrders] = useState<any[]>([]);
   const [payments, setPayments] = useState<any[]>([]);
   const [selectedId, setSelectedId] = useState<string>("");
+  const [loadingOrders, setLoadingOrders] = useState<boolean>(true);
 
   const load = async () => {
     try {
@@ -34,6 +70,8 @@ export default function AdminOrdersPage() {
       setOrders((Array.isArray(r.data) ? r.data : []).map(applyOrderFlow));
     } catch {
       setOrders([]);
+    } finally {
+      setLoadingOrders(false);
     }
   };
 
@@ -53,11 +91,23 @@ export default function AdminOrdersPage() {
       <div className="card overflow-x-auto mb-6">
         <div className="p-4 font-semibold border-b dark:border-slate-800">Orders</div>
         <table className="min-w-full text-sm"><thead className="bg-slate-50 text-left text-slate-600 dark:bg-slate-900 dark:text-slate-300"><tr><th className="p-3">Item</th><th className="p-3">Buyer</th><th className="p-3">Seller</th><th className="p-3">Amount</th><th className="p-3">Date &amp; Time</th><th className="p-3">Status</th><th className="p-3">Payment</th><th className="p-3">Pay Details</th></tr></thead>
-          <tbody>{orders.map((o) => {
-            const status = effectiveStatus(o);
-            return <tr key={o._id} className="border-t dark:border-slate-800"><td className="p-3">{o.listing?.title}</td><td className="p-3">{o.buyer?.name}</td><td className="p-3">{o.seller?.name}</td><td className="p-3">${Number(o.amount).toLocaleString()}</td><td className="p-3 whitespace-nowrap"><DateTimeCell value={o.createdAt || o.updatedAt} /></td><td className="p-3"><div className="leading-tight"><span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${statusClasses(status)}`}>{orderStatusLabel(status, "admin")}</span>{fulfillmentCopy(status) && <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">{fulfillmentCopy(status)}</p>}</div></td><td className="p-3 capitalize">{o.paymentStatus}</td><td className="p-3"><button type="button" onClick={() => setSelectedId(String(o._id))} className="btn-outline px-3 py-2 text-xs">Pay Details</button></td></tr>;
-          })}
-          {!orders.length && <tr><td className="p-6 text-slate-500" colSpan={8}>No orders.</td></tr>}</tbody>
+          <tbody>
+            {loadingOrders ? (
+              <tr>
+                <td colSpan={8}>
+                  <OrdersOrbitalLoader />
+                </td>
+              </tr>
+            ) : (
+              <>
+                {orders.map((o) => {
+                  const status = effectiveStatus(o);
+                  return <tr key={o._id} className="border-t dark:border-slate-800"><td className="p-3">{o.listing?.title}</td><td className="p-3">{o.buyer?.name}</td><td className="p-3">{o.seller?.name}</td><td className="p-3">${Number(o.amount).toLocaleString()}</td><td className="p-3 whitespace-nowrap"><DateTimeCell value={o.createdAt || o.updatedAt} /></td><td className="p-3"><div className="leading-tight"><span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${statusClasses(status)}`}>{orderStatusLabel(status, "admin")}</span>{fulfillmentCopy(status) && <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">{fulfillmentCopy(status)}</p>}</div></td><td className="p-3 capitalize">{o.paymentStatus}</td><td className="p-3"><button type="button" onClick={() => setSelectedId(String(o._id))} className="btn-outline px-3 py-2 text-xs">Pay Details</button></td></tr>;
+                })}
+                {!orders.length && <tr><td className="p-6 text-slate-500" colSpan={8}>No orders.</td></tr>}
+              </>
+            )}
+          </tbody>
         </table>
       </div>
       <div className="card overflow-x-auto">
