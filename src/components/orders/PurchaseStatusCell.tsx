@@ -109,7 +109,7 @@ export function PurchaseStatusCell({ order, admin, onReceive }: { order: any; ad
         <div className="flex flex-wrap items-center gap-2">
           <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${statusClasses(status)}`}>{orderStatusLabel(status)}</span>
           <ArrowRight className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
-          <button type="button" onClick={() => onReceive(String(order._id))} className="rounded-lg bg-emerald-600 px-2.5 py-1.5 text-xs font-semibold text-white transition hover:bg-emerald-700 dark:bg-emerald-500 dark:hover:bg-emerald-600">delivered</button>
+          <button type="button" onClick={() => onReceive(String(order._id))} className="rounded-lg bg-emerald-600 px-2.5 py-1.5 text-xs font-semibold text-white transition hover:bg-emerald-700 dark:bg-emerald-500 dark:hover:bg-emerald-600">Receive</button>
         </div>
         <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">{fulfillmentCopy(status)}</p>
       </div>
