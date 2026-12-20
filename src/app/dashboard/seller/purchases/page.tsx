@@ -31,9 +31,45 @@ function PaymentCell({ order }: { order: any }) {
   );
 }
 
+function OrdersOrbitalLoader() {
+  const dots = [
+    { color: "bg-sky-500", angle: 0 },
+    { color: "bg-cyan-400", angle: 60 },
+    { color: "bg-teal-400", angle: 120 },
+    { color: "bg-emerald-500", angle: 180 },
+    { color: "bg-sky-400", angle: 240 },
+    { color: "bg-emerald-400", angle: 300 },
+  ];
+
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      aria-label="Loading orders"
+      className="flex items-center justify-center py-12"
+    >
+      <div
+        className="relative h-12 w-12 animate-spin"
+        style={{ animationDuration: "4s" }}
+      >
+        {dots.map((dot, idx) => (
+          <span
+            key={idx}
+            className="absolute inset-0 flex items-start justify-center"
+            style={{ transform: `rotate(${dot.angle}deg)` }}
+          >
+            <span className={`h-2.5 w-2.5 rounded-full ${dot.color}`} />
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export default function SellerPurchasesPage() {
   const [orders, setOrders] = useState<any[]>([]);
   const [selectedId, setSelectedId] = useState<string>("");
+  const [loadingOrders, setLoadingOrders] = useState<boolean>(true);
 
   const load = async () => {
     try {
@@ -41,6 +77,8 @@ export default function SellerPurchasesPage() {
       setOrders((Array.isArray(r.data) ? r.data : []).map(applyOrderFlow));
     } catch {
       setOrders([]);
+    } finally {
+      setLoadingOrders(false);
     }
   };
 
@@ -76,17 +114,27 @@ export default function SellerPurchasesPage() {
         <table className="min-w-full text-sm">
           <thead className="bg-slate-50 text-left text-slate-600 dark:bg-slate-900 dark:text-slate-300"><tr><th className="p-3">Item</th><th className="p-3">Amount</th><th className="p-3">Date &amp; Time</th><th className="p-3">Status</th><th className="p-3">Payment</th><th className="p-3">Bill</th></tr></thead>
           <tbody>
-            {orders.map((o) => (
-              <tr key={o._id} className="border-t align-top dark:border-slate-800">
-                <td className="p-3">{o.listing?.title || "Listing"}</td>
-                <td className="p-3">${Number(o.amount).toLocaleString()}</td>
-                <td className="p-3 whitespace-nowrap"><DateTimeCell value={o.createdAt || o.updatedAt} /></td>
-                <td className="p-3"><PurchaseStatusCell order={o} admin={adminFromOrder(o)} onReceive={receive} /></td>
-                <td className="p-3"><PaymentCell order={o} /></td>
-                <td className="p-3"><button type="button" onClick={() => setSelectedId(String(o._id))} className="btn-outline px-3 py-2 text-xs">Bill</button></td>
+            {loadingOrders ? (
+              <tr>
+                <td colSpan={6}>
+                  <OrdersOrbitalLoader />
+                </td>
               </tr>
-            ))}
-            {!orders.length && <tr><td className="p-6 text-slate-500" colSpan={6}>No purchases yet.</td></tr>}
+            ) : (
+              <>
+                {orders.map((o) => (
+                  <tr key={o._id} className="border-t align-top dark:border-slate-800">
+                    <td className="p-3">{o.listing?.title || "Listing"}</td>
+                    <td className="p-3">${Number(o.amount).toLocaleString()}</td>
+                    <td className="p-3 whitespace-nowrap"><DateTimeCell value={o.createdAt || o.updatedAt} /></td>
+                    <td className="p-3"><PurchaseStatusCell order={o} admin={adminFromOrder(o)} onReceive={receive} /></td>
+                    <td className="p-3"><PaymentCell order={o} /></td>
+                    <td className="p-3"><button type="button" onClick={() => setSelectedId(String(o._id))} className="btn-outline px-3 py-2 text-xs">Bill</button></td>
+                  </tr>
+                ))}
+                {!orders.length && <tr><td className="p-6 text-slate-500" colSpan={6}>No purchases yet.</td></tr>}
+              </>
+            )}
           </tbody>
         </table>
       </div>
