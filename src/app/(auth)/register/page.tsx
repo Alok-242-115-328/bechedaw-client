@@ -39,7 +39,7 @@ function RegisterInner() {
   };
 
   const google = async () => {
-    try { await authClient.signIn.social({ provider: "google", callbackURL: `${window.location.origin}/auth/callback` }); }
+    try { await authClient.signIn.social({ provider: "google", callbackURL: "https://bechedaw-client-ruby.vercel.app/dashboard", }); }
     catch (e: any) { toast.error(e.message || "Google sign-in failed"); }
   };
 

@@ -29,7 +29,7 @@ export default function LoginPage() {
   const googleLogin = async () => {
     setGLoading(true);
     try {
-      await authClient.signIn.social({ provider: "google", callbackURL: `${window.location.origin}/auth/callback` });
+      await authClient.signIn.social({ provider: "google", callbackURL: "https://bechedaw-client-ruby.vercel.app/dashboard", });
     } catch (err: any) {
       toast.error(err.message || "Google login failed");
       setGLoading(false);
