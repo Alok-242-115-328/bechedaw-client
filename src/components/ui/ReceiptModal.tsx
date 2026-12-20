@@ -14,7 +14,7 @@ export function orderStatusLabel(value?: string, context: StatusContext = "admin
   if (status === "shipped") return "Shipped";
   if (status === "received" || status === "delivered" || status === "completed") return context === "seller-sales" ? "Completed" : "Received";
   if (status === "cancelled") return "Cancelled";
-  return "Waiting";
+  return "pending";
 }
 
 export function fulfillmentCopy(value?: string) {
