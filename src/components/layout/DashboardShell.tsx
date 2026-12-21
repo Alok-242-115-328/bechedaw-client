@@ -19,13 +19,13 @@ export function DashboardShell({ role, title, children }: { role: DashboardRole;
   return (
     <div className="container-shell py-8">
       <div className="grid gap-6 lg:grid-cols-[260px_1fr]">
-        <div>
+        <div className="min-w-0">
           {role === "seller" && user?.sellerStatus === "pending" && (
             <div className="mb-4 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800 dark:bg-amber-950/30 dark:border-amber-900 dark:text-amber-200">Seller status: pending admin approval.</div>
           )}
           <DashboardSidebar role={role} />
         </div>
-        <main>
+        <main className="min-w-0 max-w-full">
           <DashboardHeader title={title} />
           {loading ? <div className="card p-6">Loading...</div> : children}
         </main>

@@ -1,4 +1,6 @@
-﻿import Link from "next/link";
+﻿"use client";
+import Link from "next/link";
+import { useRoleGuards } from "@/lib/roleGuards";
 
 function XLogo({ className = "h-4 w-4" }: { className?: string }) {
   return (
@@ -9,6 +11,7 @@ function XLogo({ className = "h-4 w-4" }: { className?: string }) {
 }
 
 export function Footer() {
+  const { sellerBlocked, guardSellerAction } = useRoleGuards();
   return (
     <footer className="mt-16 border-t bg-slate-950 text-slate-200">
       <div className="container-shell grid gap-10 py-14 md:grid-cols-4">
@@ -22,7 +25,7 @@ export function Footer() {
             <li><Link href="/" className="hover:text-white">Home</Link></li>
             <li><Link href="/browse" className="hover:text-white">Browse Listings</Link></li>
             <li><Link href="/categories" className="hover:text-white">Categories</Link></li>
-            <li><Link href="/become-a-seller" className="hover:text-white">Become a Seller</Link></li>
+            <li><Link href="/become-a-seller" onClick={(e) => { if (guardSellerAction(e)) return; }} aria-disabled={sellerBlocked} className={`hover:text-white ${sellerBlocked ? "cursor-not-allowed opacity-60" : ""}`}>Become a Seller</Link></li>
           </ul>
         </div>
         <div>

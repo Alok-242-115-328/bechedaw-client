@@ -115,7 +115,7 @@ export default function SellerPurchasesPage() {
         <div className="card p-5"><p className="text-sm text-slate-500">Total Cost</p><p className="mt-2 text-2xl font-bold text-emerald-700 dark:text-emerald-300">{formatBDT(totalCost)}</p></div>
         <div className="card p-5"><p className="text-sm text-slate-500">Total Purchases / Orders</p><p className="mt-2 text-2xl font-bold text-slate-900 dark:text-white">{orders.length}</p></div>
       </div>
-      <div className="card overflow-x-auto">
+      <div className="card w-full max-w-full overflow-x-auto overscroll-x-contain">
         <table className="min-w-full text-sm">
           <thead className="bg-slate-50 text-left text-slate-600 dark:bg-slate-900 dark:text-slate-300"><tr><th className="p-3">Item</th><th className="p-3">Amount</th><th className="p-3">Date &amp; Time</th><th className="p-3">Status</th><th className="p-3">Payment</th><th className="p-3">Bill</th></tr></thead>
           <tbody>

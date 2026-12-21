@@ -9,7 +9,7 @@ import toast from "react-hot-toast";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { Heart, Star } from "lucide-react";
 import { UserAvatar } from "@/components/ui/UserAvatar";
-import { useSessionUser } from "@/hooks/useSessionUser";
+import { useRoleGuards } from "@/lib/roleGuards";
 
 function entityId(value: any) {
   if (!value) return "";
@@ -20,7 +20,7 @@ function entityId(value: any) {
 export default function ListingDetailsPage() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
-  const { user } = useSessionUser();
+  const { user, adminBlocked, guardBuyNow, guardWishlist } = useRoleGuards();
   const [item, setItem] = useState<Listing | null>(null);
   const [reviews, setReviews] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -35,7 +35,8 @@ export default function ListingDetailsPage() {
     apiGet<{data:any[]}>(`/api/reviews/listing/${id}`).then(r=>setReviews(r.data||[])).catch(()=>setReviews([]));
   }, [id]);
 
-  const toggleWish = async () => {
+  const toggleWish = async (event?: React.MouseEvent) => {
+    if (guardWishlist(event)) return;
     try {
       if (wished) { await apiDelete(`/api/wishlist/${id}`); setWished(false); toast.success("Removed from wishlist"); }
       else { await apiPost(`/api/wishlist/${id}`); setWished(true); toast.success("Saved to wishlist"); }
@@ -50,7 +51,8 @@ export default function ListingDetailsPage() {
   const ownerEmail = String((owner as any).email || (item as any)?.ownerEmail || (isOwner ? (user as any)?.email || "" : "") || "Not provided");
   const ownerPhone = String((owner as any).phone || (owner as any).number || (item as any)?.ownerPhone || (isOwner ? (user as any)?.phone || (user as any)?.number || "" : "") || "Not provided");
 
-  const orderNow = async () => {
+  const orderNow = async (event?: React.MouseEvent) => {
+    if (guardBuyNow(event)) return;
     if (isOwner) { toast.error("This is your product."); return; }
     setOrdering(true);
     try {
@@ -96,7 +98,7 @@ export default function ListingDetailsPage() {
           <p className="text-sm font-semibold text-brand">{category}</p>
           <div className="mt-2 flex items-start justify-between gap-3">
             <h1 className="font-display text-3xl font-bold text-slate-900 dark:text-white">{item.title}</h1>
-            <button onClick={toggleWish} className="btn-outline px-3 py-2" aria-label={wished ? "Remove from wishlist" : "Add to wishlist"}>
+            <button onClick={toggleWish} className={`btn-outline px-3 py-2 ${adminBlocked ? "cursor-not-allowed opacity-60" : ""}`} aria-disabled={adminBlocked} aria-label={wished ? "Remove from wishlist" : "Add to wishlist"}>
               <Heart className="h-4 w-4" fill={wished ? "currentColor" : "none"} />
             </button>
           </div>
@@ -125,7 +127,7 @@ export default function ListingDetailsPage() {
             </div>
           </details>
           <div className="mt-6 flex flex-wrap gap-3">
-            <button onClick={orderNow} disabled={ordering || isOwner} className="btn-primary disabled:cursor-not-allowed disabled:opacity-60">{isOwner ? "It's your product" : ordering ? "Creating order..." : "Buy Now"}</button>
+            <button onClick={orderNow} disabled={ordering || isOwner} aria-disabled={adminBlocked} className={`btn-primary disabled:cursor-not-allowed disabled:opacity-60 ${adminBlocked ? "cursor-not-allowed opacity-60" : ""}`}>{adminBlocked ? "Sorry Admin" : isOwner ? "It's your product" : ordering ? "Creating order..." : "Buy Now"}</button>
             <button onClick={()=>router.push("/listings")} className="btn-outline">Back to Listings</button>
           </div>
           <p className="mt-4 text-xs text-slate-500">Orders are priced server-side. Payment is verified before confirming.</p>

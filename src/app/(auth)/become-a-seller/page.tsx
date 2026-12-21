@@ -4,9 +4,11 @@ import toast from "react-hot-toast";
 import { apiPost, imageFileToDataUrl } from "@/lib/api";
 import Link from "next/link";
 import { useSessionUser } from "@/hooks/useSessionUser";
+import { useRoleGuards } from "@/lib/roleGuards";
 
 export default function BecomeSellerPage() {
   const { user } = useSessionUser();
+  const { sellerBlocked, guardSellerAction } = useRoleGuards();
   const fileRef = useRef<HTMLInputElement>(null);
   const [loading, setLoading] = useState(false);
   const [form, setForm] = useState({ shopName: "", phone: "", address: "", nidNumber: "", nidPhoto: "", reason: "" });
@@ -18,6 +20,7 @@ export default function BecomeSellerPage() {
   };
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (guardSellerAction()) return;
     setLoading(true);
     try {
       await apiPost("/api/seller-applications", { ...form, nidOrIdNumber: form.nidNumber });
@@ -50,8 +53,8 @@ export default function BecomeSellerPage() {
           </div>
           <div className="sm:col-span-2"><label className="label">Why do you want to sell on Bechedaw?</label><textarea className="input min-h-28" required value={form.reason} onChange={e=>setForm({...form,reason:e.target.value})} /></div>
           <div className="sm:col-span-2 flex gap-3">
-            <button disabled={loading} className="btn-primary">{loading?"Submitting...":"Submit Application"}</button>
-            <Link href="/register?intent=sell" className="btn-outline">Create seller account</Link>
+            <button disabled={loading} onClick={(e) => { if (guardSellerAction(e)) return; }} aria-disabled={sellerBlocked} className={`btn-primary ${sellerBlocked ? "cursor-not-allowed opacity-60" : ""}`}>{loading?"Submitting...":"Submit Application"}</button>
+            <Link href="/register?intent=sell" onClick={(e) => { if (guardSellerAction(e)) return; }} aria-disabled={sellerBlocked} className={`btn-outline ${sellerBlocked ? "cursor-not-allowed opacity-60" : ""}`}>Create seller account</Link>
           </div>
         </form>
       </div>

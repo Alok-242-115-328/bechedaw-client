@@ -5,12 +5,12 @@ import Image from "next/image";
 import { Heart, Star } from "lucide-react";
 import toast from "react-hot-toast";
 import { apiDelete, apiGet, apiPost } from "@/lib/api";
-import { useSessionUser } from "@/hooks/useSessionUser";
+import { useRoleGuards } from "@/lib/roleGuards";
 import { formatBDT } from "@/lib/utils";
 import type { Listing } from "@/types";
 
 export function ListingCard({ item, wished = false, onToggleWish }: { item: Listing; wished?: boolean; onToggleWish?: (id: string) => void }) {
-  const { user } = useSessionUser();
+  const { user, adminBlocked, guardWishlist } = useRoleGuards();
   const [saved, setSaved] = useState(wished);
   const img = item.images?.[0] || "https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=800&q=80&auto=format&fit=crop";
   const category = typeof item.category === "object" ? item.category?.name : "Category";
@@ -31,13 +31,18 @@ export function ListingCard({ item, wished = false, onToggleWish }: { item: List
     } catch (e:any) { toast.error(e.message || "Wishlist action failed"); }
   };
   const isSaved = onToggleWish ? wished : saved;
+  const handleWish = (event: React.MouseEvent) => {
+    if (guardWishlist(event)) return;
+    if (onToggleWish) onToggleWish(item._id);
+    else void toggleSelf();
+  };
   return (
     <article className="card group relative flex h-full w-full flex-col overflow-hidden">
       <Link href={`/listings/${item._id}`} className="relative block aspect-[4/3] w-full overflow-hidden bg-slate-100 dark:bg-slate-800">
         <Image src={img} alt={item.title} fill sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw" className="object-cover transition duration-300 group-hover:scale-[1.01]" />
         <span className="absolute left-3 top-3 rounded-full bg-white/95 px-3 py-1 text-xs font-semibold capitalize text-slate-700 shadow-sm dark:bg-slate-900/90 dark:text-slate-200">{item.condition}</span>
       </Link>
-      <button type="button" onClick={() => onToggleWish ? onToggleWish(item._id) : toggleSelf()} aria-label={isSaved ? "Remove from wishlist" : "Add to wishlist"} className={`absolute right-3 top-3 z-10 rounded-full border bg-white/95 p-2 shadow-sm transition hover:scale-105 dark:bg-slate-900/90 ${isSaved ? "text-rose-500 border-rose-100 dark:border-rose-900/40" : "text-slate-500 border-slate-200 dark:border-slate-700 dark:text-slate-300"}`}>
+      <button type="button" onClick={handleWish} aria-disabled={adminBlocked} aria-label={isSaved ? "Remove from wishlist" : "Add to wishlist"} className={`absolute right-3 top-3 z-10 rounded-full border bg-white/95 p-2 shadow-sm transition hover:scale-105 dark:bg-slate-900/90 ${isSaved ? "text-rose-500 border-rose-100 dark:border-rose-900/40" : "text-slate-500 border-slate-200 dark:border-slate-700 dark:text-slate-300"} ${adminBlocked ? "cursor-not-allowed opacity-60" : ""}`}>
         <Heart className="h-4 w-4" fill={isSaved ? "currentColor" : "none"} />
       </button>
       <div className="flex flex-1 flex-col p-4">

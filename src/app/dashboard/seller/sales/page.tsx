@@ -95,7 +95,7 @@ export default function SellerSalesPage() {
 
   return (
     <DashboardShell role="seller" title="Sales / Orders">
-      <div className="card overflow-x-auto">
+      <div className="card w-full max-w-full overflow-x-auto overscroll-x-contain">
         <table className="min-w-full text-sm">
           <thead className="bg-slate-50 text-left text-slate-600 dark:bg-slate-900 dark:text-slate-300"><tr><th className="p-3">Item</th><th className="p-3">Buyer</th><th className="p-3">Amount</th><th className="p-3">Date &amp; Time</th><th className="p-3">Status</th><th className="p-3">Payment</th><th className="p-3">Update</th><th className="p-3">Pay Details</th></tr></thead>
           <tbody>

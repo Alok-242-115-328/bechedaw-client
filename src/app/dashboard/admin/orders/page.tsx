@@ -1,8 +1,9 @@
 ﻿"use client";
 import { useEffect, useState } from "react";
 import { DashboardShell } from "@/components/layout/DashboardShell";
-import { apiGet, apiPost } from "@/lib/api";
+import { apiDelete, apiGet, apiPost } from "@/lib/api";
 import { formatBDT } from "@/lib/utils";
+import { useAuth } from "@/hooks/useAuth";
 import { ReceiptModal, fulfillmentCopy, orderStatusLabel } from "@/components/ui/ReceiptModal";
 import { ConfirmActionModal } from "@/components/ui/ConfirmActionModal";
 import { applyOrderFlow, displayStatus, isRefunded, netAmount, notifyOrdersRefresh, orderSyncKey, refundedCellClass, refundedRowClass, subscribeOrderData } from "@/lib/orderFlow";
@@ -43,11 +44,15 @@ function AmountCell({ order }: { order: any }) {
 }
 
 export default function AdminOrdersPage() {
+  const { user } = useAuth();
   const [orders, setOrders] = useState<any[]>([]);
   const [payments, setPayments] = useState<any[]>([]);
   const [selectedId, setSelectedId] = useState<string>("");
   const [loadingOrders, setLoadingOrders] = useState<boolean>(true);
   const [refundId, setRefundId] = useState<string>("");
+  const [deleteId, setDeleteId] = useState<string>("");
+  const [terminateOpen, setTerminateOpen] = useState(false);
+  const [terminateCode, setTerminateCode] = useState("");
   const [actionLoading, setActionLoading] = useState(false);
 
   const load = async () => {
@@ -91,16 +96,52 @@ export default function AdminOrdersPage() {
     }
   };
 
+  const deleteOrder = async () => {
+    if (!deleteId) return;
+    setActionLoading(true);
+    try {
+      await apiDelete(`/api/admin/orders/${deleteId}`);
+      setOrders((current) => current.filter((order) => String(order._id) !== deleteId));
+      setPayments((current) => current.filter((payment) => String(payment.order ?? payment.orderId ?? "") !== deleteId));
+      setDeleteId("");
+      notifyOrdersRefresh();
+      toast.success("Order deleted");
+      await load();
+    } catch (e: any) {
+      toast.error(e.message);
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  const terminateOrders = async () => {
+    setActionLoading(true);
+    try {
+      await apiPost("/api/admin/orders/terminate", { adminEmail: String(user?.email || ""), terminateCode });
+      setOrders([]);
+      setPayments([]);
+      setTerminateCode("");
+      setTerminateOpen(false);
+      notifyOrdersRefresh();
+      toast.success("Our website order history fully deleted.");
+      await load();
+    } catch (e: any) {
+      toast.error(e.message || "Invalid terminate code");
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
   const selected = orders.find((order) => String(order._id) === selectedId) || null;
 
   return (
     <DashboardShell role="admin" title="Orders & Transactions">
-      <div className="card overflow-x-auto mb-6">
+      <div className="card w-full max-w-full overflow-x-auto overscroll-x-contain mb-6">
         <div className="p-4 font-semibold border-b dark:border-slate-800">Orders</div>
-        <table className="min-w-full text-sm"><thead className="bg-slate-50 text-left text-slate-600 dark:bg-slate-900 dark:text-slate-300"><tr><th className="p-3">Item</th><th className="p-3">Buyer</th><th className="p-3">Seller</th><th className="p-3">Amount</th><th className="p-3">Date &amp; Time</th><th className="p-3">Status</th><th className="p-3">Payment</th><th className="p-3">Refund</th><th className="p-3">Pay Details</th></tr></thead>
+        <table className="min-w-full text-sm"><thead className="bg-slate-50 text-left text-slate-600 dark:bg-slate-900 dark:text-slate-300"><tr><th className="p-3">Item</th><th className="p-3">Buyer</th><th className="p-3">Seller</th><th className="p-3">Amount</th><th className="p-3">Date &amp; Time</th><th className="p-3">Status</th><th className="p-3">Payment</th><th className="p-3">Refund</th><th className="p-3">Pay Details</th><th className="p-3">Delete</th></tr></thead>
           <tbody>
             {loadingOrders ? (
-              <tr><td colSpan={9}><OrdersOrbitalLoader /></td></tr>
+              <tr><td colSpan={10}><OrdersOrbitalLoader /></td></tr>
             ) : (
               <>
                 {orders.map((o) => {
@@ -118,23 +159,42 @@ export default function AdminOrdersPage() {
                     <td className={`p-3 ${refundedCellClass(o)}`}>{refunded ? <span className="inline-flex rounded-full bg-orange-100 px-2.5 py-1 text-xs font-semibold text-orange-700 dark:bg-orange-900/40 dark:text-orange-300">Refunded</span> : <span className="capitalize">{o.paymentStatus}</span>}</td>
                     <td className={`p-3 ${refundedCellClass(o)}`}><button type="button" onClick={() => canRefund && setRefundId(String(o._id))} disabled={!canRefund} className={`rounded-lg px-3 py-2 text-xs font-semibold transition ${canRefund ? "bg-orange-500 text-white hover:bg-orange-600 dark:bg-orange-500 dark:hover:bg-orange-600" : "cursor-not-allowed bg-slate-200 text-slate-500 dark:bg-slate-800 dark:text-slate-400"}`}>Refund</button></td>
                     <td className="p-3"><button type="button" onClick={() => setSelectedId(String(o._id))} className="btn-outline px-3 py-2 text-xs">Pay Details</button></td>
+                    <td className="p-3"><button type="button" onClick={() => setDeleteId(String(o._id))} className="btn-outline px-3 py-2 text-xs">Delete</button></td>
                   </tr>;
                 })}
-                {!orders.length && <tr><td className="p-6 text-slate-500" colSpan={9}>No orders.</td></tr>}
+                {!orders.length && <tr><td className="p-6 text-slate-500" colSpan={10}>No orders.</td></tr>}
               </>
             )}
           </tbody>
         </table>
       </div>
-      <div className="card overflow-x-auto">
+      <div className="card w-full max-w-full overflow-x-auto overscroll-x-contain">
         <div className="p-4 font-semibold border-b dark:border-slate-800">Transactions / Payments</div>
         <table className="min-w-full text-sm"><thead className="bg-slate-50 text-left text-slate-600 dark:bg-slate-900 dark:text-slate-300"><tr><th className="p-3">Tx ID</th><th className="p-3">Buyer</th><th className="p-3">Amount</th><th className="p-3">Method</th><th className="p-3">Status</th></tr></thead>
           <tbody>{payments.map(p=>(<tr key={p._id} className={`border-t ${refundedRowClass(p)}`}><td className="p-3 font-mono text-xs">{p.transactionId}</td><td className="p-3">{p.buyer?.name}</td><td className={`p-3 ${refundedCellClass(p)}`}>{formatBDT(isRefunded(p) ? netAmount(p) : p.amount)}</td><td className="p-3">{p.method}</td><td className={`p-3 ${refundedCellClass(p)}`}>{isRefunded(p) ? <span className="inline-flex rounded-full bg-orange-100 px-2.5 py-1 text-xs font-semibold text-orange-700 dark:bg-orange-900/40 dark:text-orange-300">Refunded</span> : <span className="capitalize">{p.status}</span>}</td></tr>))}
           {!payments.length && <tr><td className="p-6 text-slate-500" colSpan={5}>No payments.</td></tr>}</tbody>
         </table>
       </div>
+      <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center">
+        <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm font-medium text-red-700 dark:border-red-900/50 dark:bg-red-950/20 dark:text-red-200">This button can delete every order history.</div>
+        <button type="button" onClick={() => setTerminateOpen(true)} className="rounded-lg bg-red-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-red-700 dark:bg-red-500 dark:hover:bg-red-600">Delete Whole Orders</button>
+      </div>
       <ReceiptModal order={selected} syncKey={orderSyncKey(selected)} statusContext="admin" onClose={() => setSelectedId("")} />
       <ConfirmActionModal open={!!refundId} title="Refund order" message="Are you sure you want to refund this?" confirmLabel="Confirm" tone="warning" loading={actionLoading} onClose={() => { if (!actionLoading) setRefundId(""); }} onConfirm={refund} />
+      <ConfirmActionModal open={!!deleteId} title="Delete order" message="Are you sure you want to delete this order?" confirmLabel="Delete" loading={actionLoading} onClose={() => { if (!actionLoading) setDeleteId(""); }} onConfirm={deleteOrder} />
+      {terminateOpen && (
+        <div className="fixed inset-0 z-[120] flex items-end justify-center bg-slate-950/45 p-4 sm:items-center" onMouseDown={(e) => { if (e.target === e.currentTarget && !actionLoading) setTerminateOpen(false); }}>
+          <form onSubmit={(e) => { e.preventDefault(); void terminateOrders(); }} className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl dark:border-slate-700 dark:bg-slate-900" role="dialog" aria-modal="true" aria-label="Terminate code">
+            <h3 className="text-lg font-semibold text-slate-900 dark:text-white">Terminate code</h3>
+            <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">Enter the terminate code to delete all order history.</p>
+            <input className="input mt-4" type="password" value={terminateCode} onChange={(e) => setTerminateCode(e.target.value)} placeholder="Terminate code" aria-label="Terminate code" />
+            <div className="mt-5 flex items-center justify-end gap-3">
+              <button type="button" onClick={() => { if (!actionLoading) { setTerminateOpen(false); setTerminateCode(""); } }} disabled={actionLoading} className="btn-outline px-4 py-2 text-sm disabled:opacity-60">Cancel</button>
+              <button type="submit" disabled={actionLoading || !terminateCode} className="rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-red-700 disabled:opacity-60 dark:bg-red-500 dark:hover:bg-red-600">{actionLoading ? "Please wait..." : "Confirm"}</button>
+            </div>
+          </form>
+        </div>
+      )}
     </DashboardShell>
   );
 }

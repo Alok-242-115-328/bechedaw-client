@@ -3,6 +3,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { LayoutDashboard, Package, ShoppingBag, Users, FolderTree, CreditCard, Star, BadgeCheck, BarChart3, User, Heart, PlusCircle, ReceiptText, Store } from "lucide-react";
 import { roleLabel, useAuth } from "@/hooks/useAuth";
+import { useRoleGuards } from "@/lib/roleGuards";
 import { UserAvatar } from "@/components/ui/UserAvatar";
 import type { DashboardRole } from "@/types";
 
@@ -38,6 +39,7 @@ const menus: Record<string, { href: string; label: string; icon: any }[]> = {
 export function DashboardSidebar({ role }: { role: DashboardRole }) {
   const pathname = usePathname();
   const { user } = useAuth();
+  const { sellerBlocked, guardSellerAction } = useRoleGuards();
   const items = menus[role === "buyer" ? "user" : role];
   return (
     <aside className="card p-4 h-fit lg:sticky lg:top-20">
@@ -50,8 +52,8 @@ export function DashboardSidebar({ role }: { role: DashboardRole }) {
       </div>
       <p className="px-3 pb-2 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">{roleLabel(role)} dashboard</p>
       <nav className="space-y-1">
-        {items.map((item) => { const Icon = item.icon; const active = pathname === item.href; return (
-          <Link key={item.href} href={item.href} className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium ${active ? "bg-brand text-white" : "text-slate-700 hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-slate-800"}`}>
+        {items.map((item) => { const Icon = item.icon; const active = pathname === item.href; const blocked = item.label === "Become a Seller" && sellerBlocked; return (
+          <Link key={item.href} href={item.href} onClick={(e) => { if (blocked) guardSellerAction(e); }} aria-disabled={blocked} className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium ${active ? "bg-brand text-white" : "text-slate-700 hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-slate-800"} ${blocked ? "cursor-not-allowed opacity-60" : ""}`}>
             <Icon className="h-4 w-4" /> {item.label}
           </Link>
         ); })}

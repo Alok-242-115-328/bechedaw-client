@@ -119,7 +119,7 @@ export default function AdminListingsPage() {
           <div className="absolute inset-0 bg-white/70 dark:bg-slate-950/75" />
         </div>
 
-        <div className="relative z-10 overflow-x-auto">
+        <div className="relative z-10 w-full max-w-full overflow-x-auto overscroll-x-contain">
           <table className="min-w-full text-sm">
             <thead className="bg-slate-50/90 text-left text-slate-600 dark:bg-slate-900/90 dark:text-slate-300">
               <tr>

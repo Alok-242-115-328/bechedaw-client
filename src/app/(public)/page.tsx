@@ -19,6 +19,7 @@ import type { Listing, Category } from "@/types";
 import { ListingCard } from "@/components/ui/ListingCard";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { useRoleGuards } from "@/lib/roleGuards";
 
 const heroSlides = [
   {
@@ -61,6 +62,7 @@ const CARD_STYLE =
   "border border-emerald-500/40 bg-white/95 shadow-[0_12px_30px_rgba(6,78,59,0.14)] transition-all duration-300 hover:border-emerald-500/80 hover:shadow-[0_16px_38px_rgba(16,185,129,0.22)] dark:border-emerald-500/30 dark:bg-slate-900/90 dark:shadow-[0_12px_30px_rgba(0,0,0,0.45)]";
 
 export default function HomePage() {
+  const { sellerBlocked, guardSellerAction } = useRoleGuards();
   const [listings, setListings] = useState<Listing[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [testimonials, setTestimonials] = useState(fallbackTestimonials);
@@ -132,7 +134,7 @@ export default function HomePage() {
               Buy and sell pre-owned items in your community. Save money, earn from unused goods, and reduce waste with Bechedaw.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
-              <Link href="/become-seller" className="btn-primary shadow-md shadow-emerald-900/20">
+              <Link href="/become-seller" onClick={(e) => { if (guardSellerAction(e)) return; }} aria-disabled={sellerBlocked} className={`btn-primary shadow-md shadow-emerald-900/20 ${sellerBlocked ? "cursor-not-allowed opacity-60" : ""}`}>
                 Start Selling <ArrowRight className="ml-2 h-4 w-4" />
               </Link>
               <Link
@@ -427,7 +429,7 @@ export default function HomePage() {
               Create a seller account, get approved, and list your first item in minutes.
             </p>
             <div className="mt-6 flex flex-wrap gap-3">
-              <Link href="/register?intent=sell" className="btn-primary">
+              <Link href="/register?intent=sell" onClick={(e) => { if (guardSellerAction(e)) return; }} aria-disabled={sellerBlocked} className={`btn-primary ${sellerBlocked ? "cursor-not-allowed opacity-60" : ""}`}>
                 Start Selling
               </Link>
               <Link
@@ -490,7 +492,9 @@ export default function HomePage() {
           </div>
           <Link
             href="/become-seller"
-            className="inline-flex items-center rounded-xl bg-white px-5 py-3 text-sm font-semibold text-brand shadow-sm hover:bg-teal-50"
+            onClick={(e) => { if (guardSellerAction(e)) return; }}
+            aria-disabled={sellerBlocked}
+            className={`inline-flex items-center rounded-xl bg-white px-5 py-3 text-sm font-semibold text-brand shadow-sm hover:bg-teal-50 ${sellerBlocked ? "cursor-not-allowed opacity-60" : ""}`}
           >
             Become a Seller
           </Link>

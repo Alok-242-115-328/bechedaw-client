@@ -4,6 +4,7 @@ import { DashboardShell } from "@/components/layout/DashboardShell";
 import { RangeSwitcher, type Range } from "@/components/dashboard/RangeSwitcher";
 import { apiGet } from "@/lib/api";
 import { subscribeOrderData } from "@/lib/orderFlow";
+import { useRoleGuards } from "@/lib/roleGuards";
 import { formatBDT } from "@/lib/utils";
 import { Area, AreaChart, CartesianGrid, Legend, Line, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import Link from "next/link";
@@ -26,6 +27,7 @@ function trimLeadingZeros<T extends Record<string, any>>(rows: T[], keys: string
 }
 
 export default function SellerDashboard() {
+  const { sellerBlocked, guardSellerAction } = useRoleGuards();
   const [data, setData] = useState<any>(null);
   const [err, setErr] = useState("");
   const [range, setRange] = useState<Range>("month");
@@ -43,7 +45,7 @@ export default function SellerDashboard() {
       <div className="card p-8">
         <h3 className="font-semibold text-amber-700">Seller access pending or unavailable</h3>
         <p className="mt-2 text-sm text-slate-600">{err}. If you just registered, submit a seller application and wait for admin approval.</p>
-        <Link href="/become-a-seller" className="btn-primary mt-4">Become a Seller</Link>
+        <Link href="/become-a-seller" onClick={(e) => { if (guardSellerAction(e)) return; }} aria-disabled={sellerBlocked} className={`btn-primary mt-4 ${sellerBlocked ? "cursor-not-allowed opacity-60" : ""}`}>Become a Seller</Link>
       </div>
     </DashboardShell>
   );

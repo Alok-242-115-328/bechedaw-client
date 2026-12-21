@@ -17,7 +17,7 @@ export default function AdminCategoriesPage() {
         <input className="input" placeholder="New category name" value={name} onChange={e=>setName(e.target.value)} required />
         <button className="btn-primary">Add</button>
       </form>
-      <div className="card overflow-x-auto">
+      <div className="card w-full max-w-full overflow-x-auto overscroll-x-contain">
         <table className="min-w-full text-sm"><thead className="bg-slate-50 text-left text-slate-600"><tr><th className="p-3">Name</th><th className="p-3">Slug</th><th className="p-3">Action</th></tr></thead>
           <tbody>
             {cats.map(c=>(<tr key={c._id} className="border-t"><td className="p-3">{c.name}</td><td className="p-3">{c.slug}</td><td className="p-3"><button onClick={()=>del(c._id)} className="text-red-600">Delete</button></td></tr>))}

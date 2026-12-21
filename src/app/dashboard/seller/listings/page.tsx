@@ -23,7 +23,7 @@ export default function SellerListingsPage() {
         <p className="text-sm text-slate-600 dark:text-slate-300">Your listings and their approval status.</p>
         <Link href="/dashboard/seller/listings/create" className="btn-primary">Create Listing</Link>
       </div>
-      <div className="card overflow-x-auto">
+      <div className="card w-full max-w-full overflow-x-auto overscroll-x-contain">
         <table className="min-w-full text-sm">
           <thead className="bg-slate-50 text-left text-slate-600 dark:bg-slate-900 dark:text-slate-300"><tr><th className="p-3">Item</th><th className="p-3">Category</th><th className="p-3">Condition</th><th className="p-3">Price</th><th className="p-3">Status</th><th className="p-3">Action</th></tr></thead>
           <tbody>
