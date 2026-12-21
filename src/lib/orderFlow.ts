@@ -1,6 +1,6 @@
-"use client";
+﻿"use client";
 
-export type FulfillmentStatus = "pending" | "confirmed" | "cancelled" | "shipped" | "delivered" ;
+export type FulfillmentStatus = "pending" | "confirmed" | "cancelled" | "shipped" | "delivered";
 
 export type AdminContact = {
   name: string;
@@ -11,9 +11,6 @@ export type AdminContact = {
 };
 
 type OrderFlowEntry = {
-  status?: FulfillmentStatus;
-  shippedAt?: string;
-  deliveredAt?: string;
   reviewed?: boolean;
   updatedAt?: string;
 };
@@ -49,12 +46,27 @@ function patchFlow(id: string, patch: OrderFlowEntry) {
 
 export function effectiveStatus(order: any): FulfillmentStatus {
   const raw = String(order?.rawStatus || order?.status || "pending").toLowerCase();
- if (raw === "delivered" || raw === "completed") return "delivered";
   if (raw === "delivered" || raw === "completed") return "delivered";
   if (raw === "shipped") return "shipped";
   if (raw === "cancelled") return "cancelled";
   if (raw === "confirmed") return "confirmed";
   return "pending";
+}
+
+export function displayStatus(order: any): FulfillmentStatus {
+  const status = effectiveStatus(order);
+  if (status === "pending" && String(order?.paymentStatus || "").toLowerCase() === "paid") return "confirmed";
+  return status;
+}
+
+export function isRefunded(order: any) {
+  return String(order?.paymentStatus || "").toLowerCase() === "refunded" || Number(order?.refundAmount || 0) > 0 || !!order?.refundedAt;
+}
+
+export function netAmount(order: any) {
+  const amount = Number(order?.amount ?? order?.totalAmount ?? 0);
+  const refund = Number(order?.refundAmount ?? 0);
+  return Math.max(0, amount - refund);
 }
 
 export function applyOrderFlow<T extends Record<string, any>>(order: T): T {
@@ -63,7 +75,8 @@ export function applyOrderFlow<T extends Record<string, any>>(order: T): T {
   const flow = id ? readFlow()[id] : undefined;
   return {
     ...order,
-    status: effectiveStatus(order),
+    status: displayStatus(order),
+    rawStatus: (order as any).rawStatus || (order as any).status,
     shippedAt: (order as any).shippedAt || "",
     deliveredAt: (order as any).deliveredAt || "",
     reviewed: Boolean(flow?.reviewed || (order as any).reviewed),
@@ -75,7 +88,7 @@ export function markReviewed(id: string) { patchFlow(id, { reviewed: true }); }
 export function orderSyncKey(order: any) {
   if (!order) return "";
   const admin = adminFromOrder(order);
-  return [order._id, effectiveStatus(order), order.paymentStatus, order.shippedAt, order.deliveredAt, order.updatedAt, admin.name, admin.email, admin.phone, admin.address, admin.avatar].join("|");
+  return [order._id, effectiveStatus(order), order.paymentStatus, order.shippedAt, order.deliveredAt, order.updatedAt, order.refundAmount, order.refundedAt, admin.name, admin.email, admin.phone, admin.address, admin.avatar].join("|");
 }
 
 export function adminFromOrder(order: any): AdminContact {

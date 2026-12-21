@@ -1,11 +1,11 @@
-"use client";
+﻿"use client";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import { ArrowRight, Check, ChevronDown, Copy } from "lucide-react";
 import { UserAvatar } from "@/components/ui/UserAvatar";
 import { fulfillmentCopy, orderStatusLabel } from "@/components/ui/ReceiptModal";
-import { AdminContact, effectiveStatus, markReviewed, notifyOrdersRefresh } from "@/lib/orderFlow";
+import { AdminContact, displayStatus, isRefunded, markReviewed, notifyOrdersRefresh } from "@/lib/orderFlow";
 
 function valueOrNotProvided(value?: string) {
   return value ? value : "Not provided";
@@ -92,42 +92,45 @@ function CancelledBadge({ order, admin }: { order: any; admin: AdminContact }) {
             <button type="button" onClick={copyPhone} disabled={!admin.phone} className="inline-flex shrink-0 items-center gap-1 rounded-md border border-slate-200 px-2 py-1 text-[10px] font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800">{copied ? <><Check className="h-3 w-3" />Copied</> : <><Copy className="h-3 w-3" />Copy</>}</button>
           </div>
           <p className="mt-1 text-[11px] text-slate-600 dark:text-slate-300">Address: <span className="font-medium text-slate-900 dark:text-white">{valueOrNotProvided(admin.address)}</span></p>
-          <p className="mt-2 text-[11px] leading-relaxed text-red-700 dark:text-red-300">{paid ? "The seller cancelled your order — don't worry, your payment goes to your admin, not the seller. Please contact your admin." : "The seller cancelled this order. Please contact your admin if you need help."}</p>
+          <p className="mt-2 text-[11px] leading-relaxed text-red-700 dark:text-red-300">{paid ? "The seller cancelled your order - don't worry, your payment goes to your admin, not the seller. Please contact your admin." : "The seller cancelled this order. Please contact your admin if you need help."}</p>
         </div>, document.body)}
     </div>
   );
 }
 
-export function PurchaseStatusCell({ order, admin, onReceive }: { order: any; admin: AdminContact; onReceive: (id: string) => void }) {
-  const status = effectiveStatus(order);
+export function PurchaseStatusCell({ order, admin, onReceive, onCancel }: { order: any; admin: AdminContact; onReceive: (id: string) => void; onCancel: (id: string) => void }) {
+  const status = displayStatus(order);
+  const refunded = isRefunded(order);
+  const paid = String(order?.paymentStatus || "").toLowerCase() === "paid";
+  const canCancel = paid && !refunded && status !== "delivered" && status !== "cancelled";
 
-  if (status === "cancelled") return <CancelledBadge order={order} admin={admin} />;
-
-  if (status === "shipped") {
-    return (
-      <div className="min-w-[150px]">
-        <div className="flex flex-wrap items-center gap-2">
+  return (
+    <div className="min-w-[170px]">
+      <div className="flex flex-wrap items-center gap-2">
+        {status === "cancelled" ? <CancelledBadge order={order} admin={admin} /> : (
           <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${statusClasses(status)}`}>{orderStatusLabel(status)}</span>
-          <ArrowRight className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
-          <button type="button" onClick={() => onReceive(String(order._id))} className="rounded-lg bg-emerald-600 px-2.5 py-1.5 text-xs font-semibold text-white transition hover:bg-emerald-700 dark:bg-emerald-500 dark:hover:bg-emerald-600">Receive</button>
-        </div>
-        <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">{fulfillmentCopy(status)}</p>
-      </div>
-    );
-  }
-
-  if (status === "delivered") {
-    const listingId = String(order?.listing?._id || order?.listing || order?.listingId || "");
-    return (
-      <div className="min-w-[150px]">
-        <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${statusClasses(status)}`}>{orderStatusLabel(status)}</span>
-        <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">{fulfillmentCopy(status)}</p>
-        {!order?.reviewed && listingId && (
-          <Link href={`/listings/${listingId}#reviews`} onClick={() => { markReviewed(String(order._id)); notifyOrdersRefresh(); }} className="mt-1 inline-flex rounded-lg border border-emerald-200 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 transition hover:bg-emerald-50 dark:border-emerald-800 dark:text-emerald-300 dark:hover:bg-emerald-950/30">Review</Link>
+        )}
+        {status === "shipped" && (
+          <>
+            <ArrowRight className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+            <button type="button" onClick={() => onReceive(String(order._id))} className="rounded-lg bg-emerald-600 px-2.5 py-1.5 text-xs font-semibold text-white transition hover:bg-emerald-700 dark:bg-emerald-500 dark:hover:bg-emerald-600">Received</button>
+          </>
+        )}
+        {status === "cancelled" && (
+          <select className="input w-[112px] py-1 text-xs" value="cancelled" disabled aria-label="Order status">
+            <option value="cancelled">Cancelled</option>
+          </select>
+        )}
+        {status !== "delivered" && status !== "cancelled" && !refunded && (
+          <button type="button" onClick={() => canCancel && onCancel(String(order._id))} disabled={!canCancel} className={`rounded-lg px-2.5 py-1.5 text-xs font-semibold transition ${canCancel ? "bg-red-600 text-white hover:bg-red-700 dark:bg-red-500 dark:hover:bg-red-600" : "cursor-not-allowed bg-slate-200 text-slate-500 dark:bg-slate-800 dark:text-slate-400"}`}>Cancel</button>
         )}
       </div>
-    );
-  }
-
-  return <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${statusClasses(status)}`}>{orderStatusLabel(status)}</span>;
+      {status === "shipped" && <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">{fulfillmentCopy(status)}</p>}
+      {status === "delivered" && <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">{fulfillmentCopy(status)}</p>}
+      {status === "delivered" && !order?.reviewed && String(order?.listing?._id || order?.listing || order?.listingId || "") && (
+        <Link href={`/listings/${String(order?.listing?._id || order?.listing || order?.listingId || "")}#reviews`} onClick={() => { markReviewed(String(order._id)); notifyOrdersRefresh(); }} className="mt-1 inline-flex rounded-lg border border-emerald-200 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 transition hover:bg-emerald-50 dark:border-emerald-800 dark:text-emerald-300 dark:hover:bg-emerald-950/30">Review</Link>
+      )}
+      {refunded && <p className="mt-1 text-[11px] font-semibold text-orange-600 dark:text-orange-300">Refunded</p>}
+    </div>
+  );
 }

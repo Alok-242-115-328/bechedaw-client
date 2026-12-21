@@ -1,8 +1,9 @@
-"use client";
+﻿"use client";
 import { useEffect, useState } from "react";
 import { DashboardShell } from "@/components/layout/DashboardShell";
 import { RangeSwitcher, type Range } from "@/components/dashboard/RangeSwitcher";
 import { apiGet } from "@/lib/api";
+import { subscribeOrderData } from "@/lib/orderFlow";
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from "recharts";
 
 function formatLabel(label: string, range: Range) {
@@ -30,12 +31,13 @@ export default function UserDashboard() {
     let alive = true;
     const load = () => {
       apiGet<{data:any}>(`/api/analytics/user?range=${range}`).then(r=>{ if(alive) setData(r.data); }).catch(()=>{ if(alive) setData(null); });
-      apiGet<{data:any[]}>("/api/orders/mine").then(r=>{ if(alive) setPaidTotal((r.data||[]).filter((o:any)=>o?.paymentStatus==="paid").reduce((sum:number,o:any)=>sum+Number(o?.amount||0),0)); }).catch(()=>{});
+      apiGet<{data:any[]}>("/api/orders/mine").then(r=>{ if(alive) setPaidTotal((r.data||[]).filter((o:any)=>o?.paymentStatus==="paid").reduce((sum:number,o:any)=>sum+Number(o?.amount||0) - Number(o?.refundAmount||0),0)); }).catch(()=>{});
     };
     load();
     const onFocus = () => load();
     window.addEventListener("focus", onFocus);
-    return () => { alive = false; window.removeEventListener("focus", onFocus); };
+    const unsubscribe = subscribeOrderData(load);
+    return () => { alive = false; window.removeEventListener("focus", onFocus); unsubscribe(); };
   },[range]);
   const s = data?.summary || {};
   const cards = [

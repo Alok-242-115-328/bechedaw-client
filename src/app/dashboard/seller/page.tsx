@@ -1,8 +1,9 @@
-"use client";
+﻿"use client";
 import { useEffect, useState } from "react";
 import { DashboardShell } from "@/components/layout/DashboardShell";
 import { RangeSwitcher, type Range } from "@/components/dashboard/RangeSwitcher";
 import { apiGet } from "@/lib/api";
+import { subscribeOrderData } from "@/lib/orderFlow";
 import { Area, AreaChart, CartesianGrid, Legend, Line, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import Link from "next/link";
 
@@ -33,7 +34,8 @@ export default function SellerDashboard() {
     load();
     const onFocus = () => load();
     window.addEventListener("focus", onFocus);
-    return () => { alive = false; window.removeEventListener("focus", onFocus); };
+    const unsubscribe = subscribeOrderData(load);
+    return () => { alive = false; window.removeEventListener("focus", onFocus); unsubscribe(); };
   }, [range]);
   if (err) return (
     <DashboardShell role="seller" title="Seller Overview">
