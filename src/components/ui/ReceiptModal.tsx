@@ -5,7 +5,7 @@ import { apiGet } from "@/lib/api";
 import { useAuth } from "@/hooks/useAuth";
 import { formatBDT } from "@/lib/utils";
 import { UserAvatar } from "@/components/ui/UserAvatar";
-import { applyOrderFlow, isRefunded, netAmount, subscribeOrderData } from "@/lib/orderFlow";
+import { applyOrderFlow, cancelledByLabel, effectiveStatus, isRefunded, netAmount, refundAmountOf, subscribeOrderData } from "@/lib/orderFlow";
 
 export type StatusContext = "admin" | "buyer" | "seller-purchases" | "seller-sales";
 
@@ -15,6 +15,7 @@ export function orderStatusLabel(value?: string, context: StatusContext = "admin
   if (status === "shipped") return "Shipped";
   if (status === "delivered" || status === "completed") return context === "seller-sales" ? "Completed" : "Received";
   if (status === "cancelled") return "Cancelled";
+  if (status === "refunded") return "Refunded";
   return "Waiting";
 }
 
@@ -108,9 +109,10 @@ export function ReceiptModal({ order, onClose, syncKey, statusContext = "admin" 
   const paymentStatus = String(live.paymentStatus || "unpaid").toLowerCase();
   const paid = paymentStatus === "paid";
   const refunded = isRefunded(live);
+  const cancelled = effectiveStatus(live) === "cancelled";
   const txId = String(live?.transactionId || order.transactionId || "");
   const amount = Number(live?.amount ?? live?.totalAmount ?? order.amount ?? 0);
-  const refundAmount = Number(live?.refundAmount ?? 0);
+  const refundAmount = refundAmountOf(live);
   const net = netAmount(live);
   const listing = person(live?.listing || order.listing);
   const image = String(listing.images?.[0] || listing.image || "");
@@ -196,16 +198,17 @@ export function ReceiptModal({ order, onClose, syncKey, statusContext = "admin" 
             )}
             <div className="mt-3 flex items-center justify-between border-t border-emerald-100 pt-3 dark:border-emerald-900/40">
               <span className="text-sm text-slate-600 dark:text-slate-300">Total amount</span>
-              {refunded ? (
-                <div className="text-right">
-                  <span className="mr-2 text-sm text-slate-400 line-through">{formatBDT(amount)}</span>
-                  <span className="text-xl font-bold text-emerald-700 dark:text-emerald-300">{formatBDT(net)}</span>
-                  <p className="text-[11px] font-medium text-orange-600 dark:text-orange-300">Refunded {formatBDT(refundAmount)}</p>
-                </div>
-              ) : (
-                <span className="text-xl font-bold text-emerald-700 dark:text-emerald-300">{formatBDT(amount)}</span>
-              )}
+              <span className="text-xl font-bold text-emerald-700 dark:text-emerald-300">{formatBDT(refunded ? net : amount)}</span>
             </div>
+            {refunded && (
+              <p className="mt-2 rounded-lg border border-orange-200 bg-orange-50 p-3 text-xs font-medium text-orange-700 dark:border-orange-800/70 dark:bg-orange-950/20 dark:text-orange-200">Admin sent the money to the buyer as a refund</p>
+            )}
+            {refunded && (
+              <p className="mt-1 text-right text-xs font-semibold text-orange-600 dark:text-orange-300">Refunded {formatBDT(refundAmount)}</p>
+            )}
+            {cancelled && (
+              <p className="mt-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs font-medium text-amber-700 dark:border-amber-800/70 dark:bg-amber-950/20 dark:text-amber-200">Cancelled by {cancelledByLabel(live)}</p>
+            )}
             <div className="mt-2 flex items-center justify-between text-sm">
               <span className="text-slate-500 dark:text-slate-400">Order Status</span>
               <span className="font-semibold text-slate-800 dark:text-slate-100">{current}</span>

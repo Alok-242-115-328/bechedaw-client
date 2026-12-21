@@ -1,6 +1,6 @@
 ﻿"use client";
 
-export type FulfillmentStatus = "pending" | "confirmed" | "cancelled" | "shipped" | "delivered";
+export type FulfillmentStatus = "pending" | "confirmed" | "cancelled" | "refunded" | "shipped" | "delivered";
 
 export type AdminContact = {
   name: string;
@@ -44,7 +44,20 @@ function patchFlow(id: string, patch: OrderFlowEntry) {
   writeFlow({ ...flow, [id]: { ...(flow[id] || {}), ...patch, updatedAt: new Date().toISOString() } });
 }
 
+export function refundAmountOf(order: any) {
+  const value = Number(order?.refundedAmount ?? order?.refundAmount ?? order?.refund?.amount ?? 0);
+  return Number.isFinite(value) ? Math.max(0, value) : 0;
+}
+
+export function isRefunded(order: any) {
+  const status = String(order?.rawStatus ?? order?.status ?? "").toLowerCase();
+  const refundStatus = String(order?.refundStatus ?? "").toLowerCase();
+  const payment = String(order?.paymentStatus ?? order?.rawPaymentStatus ?? "").toLowerCase();
+  return payment === "refunded" || refundStatus === "refunded" || status === "refunded" || refundAmountOf(order) > 0 || !!order?.refundedAt;
+}
+
 export function effectiveStatus(order: any): FulfillmentStatus {
+  if (isRefunded(order)) return "refunded";
   const raw = String(order?.rawStatus || order?.status || "pending").toLowerCase();
   if (raw === "delivered" || raw === "completed") return "delivered";
   if (raw === "shipped") return "shipped";
@@ -59,15 +72,31 @@ export function displayStatus(order: any): FulfillmentStatus {
   return status;
 }
 
-export function isRefunded(order: any) {
-  return String(order?.paymentStatus || "").toLowerCase() === "refunded" || Number(order?.refundAmount || 0) > 0 || !!order?.refundedAt;
+export function isPaidOrder(order: any) {
+  const payment = String(order?.paymentStatus ?? order?.rawPaymentStatus ?? "").toLowerCase();
+  return payment === "paid" || payment === "success" || payment === "completed" || payment === "confirmed";
 }
 
 export function netAmount(order: any) {
   const amount = Number(order?.amount ?? order?.totalAmount ?? 0);
-  const refund = Number(order?.refundAmount ?? 0);
-  return Math.max(0, amount - refund);
+  return Math.max(0, (Number.isFinite(amount) ? amount : 0) - refundAmountOf(order));
 }
+
+export function cancelledByLabel(order: any) {
+  const value = String(order?.cancelledBy || "").toLowerCase();
+  if (value === "buyer") return "Buyer";
+  if (value === "seller") return "Seller";
+  return "User";
+}
+
+export function refundedRowClass(order: any) {
+  return isRefunded(order) ? "border-l-2 border-orange-300 bg-orange-50/30 dark:border-orange-700 dark:bg-orange-950/10" : "dark:border-slate-800";
+}
+
+export function refundedCellClass(order: any) {
+  return isRefunded(order) ? "ring-1 ring-inset ring-orange-200 dark:ring-orange-800/70" : "";
+}
+
 
 export function applyOrderFlow<T extends Record<string, any>>(order: T): T {
   if (!order) return order;
@@ -88,7 +117,7 @@ export function markReviewed(id: string) { patchFlow(id, { reviewed: true }); }
 export function orderSyncKey(order: any) {
   if (!order) return "";
   const admin = adminFromOrder(order);
-  return [order._id, effectiveStatus(order), order.paymentStatus, order.shippedAt, order.deliveredAt, order.updatedAt, order.refundAmount, order.refundedAt, admin.name, admin.email, admin.phone, admin.address, admin.avatar].join("|");
+  return [order._id, effectiveStatus(order), order.status, order.refundStatus, order.paymentStatus, order.shippedAt, order.deliveredAt, order.updatedAt, refundAmountOf(order), order.refundedAt, order.cancelledBy, admin.name, admin.email, admin.phone, admin.address, admin.avatar].join("|");
 }
 
 export function adminFromOrder(order: any): AdminContact {

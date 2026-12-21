@@ -6,7 +6,7 @@ import { apiGet, apiPatch } from "@/lib/api";
 import { ReceiptModal } from "@/components/ui/ReceiptModal";
 import { ConfirmActionModal } from "@/components/ui/ConfirmActionModal";
 import { PurchaseStatusCell } from "@/components/orders/PurchaseStatusCell";
-import { applyOrderFlow, adminFromOrder, isRefunded, netAmount, notifyOrdersRefresh, orderSyncKey, subscribeOrderData } from "@/lib/orderFlow";
+import { applyOrderFlow, adminFromOrder, isRefunded, netAmount, notifyOrdersRefresh, orderSyncKey, refundedCellClass, refundedRowClass, subscribeOrderData } from "@/lib/orderFlow";
 import { formatBDT } from "@/lib/utils";
 import toast from "react-hot-toast";
 
@@ -36,15 +36,7 @@ function PaymentCell({ order }: { order: any }) {
 }
 
 function AmountCell({ order }: { order: any }) {
-  const amount = Number(order?.amount || 0);
-  const refunded = isRefunded(order);
-  if (!refunded) return <>{formatBDT(amount)}</>;
-  return (
-    <div className="leading-tight">
-      <span className="mr-2 text-xs text-slate-400 line-through">{formatBDT(amount)}</span>
-      <span className="font-semibold text-slate-900 dark:text-white">{formatBDT(netAmount(order))}</span>
-    </div>
-  );
+  return <>{formatBDT(isRefunded(order) ? netAmount(order) : Number(order?.amount || 0))}</>;
 }
 
 function OrdersOrbitalLoader() {
@@ -132,12 +124,12 @@ export default function SellerPurchasesPage() {
             ) : (
               <>
                 {orders.map((o) => (
-                  <tr key={o._id} className="border-t align-top dark:border-slate-800">
+                  <tr key={o._id} className={`border-t align-top ${refundedRowClass(o)}`}>
                     <td className="p-3">{o.listing?.title || "Listing"}</td>
-                    <td className="p-3"><AmountCell order={o} /></td>
+                    <td className={`p-3 ${refundedCellClass(o)}`}><AmountCell order={o} /></td>
                     <td className="p-3 whitespace-nowrap"><DateTimeCell value={o.createdAt || o.updatedAt} /></td>
-                    <td className="p-3"><PurchaseStatusCell order={o} admin={adminFromOrder(o)} onReceive={receive} onCancel={(id) => setConfirmId(id)} /></td>
-                    <td className="p-3"><PaymentCell order={o} /></td>
+                    <td className={`p-3 ${refundedCellClass(o)}`}><PurchaseStatusCell order={o} admin={adminFromOrder(o)} onReceive={receive} onCancel={(id) => setConfirmId(id)} /></td>
+                    <td className={`p-3 ${refundedCellClass(o)}`}><PaymentCell order={o} /></td>
                     <td className="p-3"><button type="button" onClick={() => setSelectedId(String(o._id))} className="btn-outline px-3 py-2 text-xs">Bill</button></td>
                   </tr>
                 ))}

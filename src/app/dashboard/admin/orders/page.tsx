@@ -5,7 +5,7 @@ import { apiGet, apiPost } from "@/lib/api";
 import { formatBDT } from "@/lib/utils";
 import { ReceiptModal, fulfillmentCopy, orderStatusLabel } from "@/components/ui/ReceiptModal";
 import { ConfirmActionModal } from "@/components/ui/ConfirmActionModal";
-import { applyOrderFlow, displayStatus, effectiveStatus, isRefunded, netAmount, notifyOrdersRefresh, orderSyncKey, subscribeOrderData } from "@/lib/orderFlow";
+import { applyOrderFlow, displayStatus, isRefunded, netAmount, notifyOrdersRefresh, orderSyncKey, refundedCellClass, refundedRowClass, subscribeOrderData } from "@/lib/orderFlow";
 import toast from "react-hot-toast";
 
 function DateTimeCell({ value }: { value?: string }) {
@@ -20,6 +20,7 @@ function DateTimeCell({ value }: { value?: string }) {
 }
 
 function statusClasses(status: string) {
+  if (status === "refunded") return "bg-orange-100 text-orange-700 dark:bg-orange-900/40 dark:text-orange-300";
   if (status === "cancelled") return "bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300";
   if (status === "confirmed" || status === "delivered") return "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300";
   if (status === "shipped") return "bg-sky-100 text-sky-700 dark:bg-sky-900/40 dark:text-sky-300";
@@ -38,14 +39,7 @@ function OrdersOrbitalLoader() {
 }
 
 function AmountCell({ order }: { order: any }) {
-  const amount = Number(order?.amount || 0);
-  if (!isRefunded(order)) return <>{formatBDT(amount)}</>;
-  return (
-    <div className="leading-tight">
-      <span className="mr-2 text-xs text-slate-400 line-through">{formatBDT(amount)}</span>
-      <span className="font-semibold text-slate-900 dark:text-white">{formatBDT(netAmount(order))}</span>
-    </div>
-  );
+  return <>{formatBDT(isRefunded(order) ? netAmount(order) : Number(order?.amount || 0))}</>;
 }
 
 export default function AdminOrdersPage() {
@@ -62,6 +56,12 @@ export default function AdminOrdersPage() {
       setOrders((Array.isArray(r.data) ? r.data : []).map(applyOrderFlow));
     } catch {
       setOrders([]);
+    }
+    try {
+      const r = await apiGet<{ data: any[] }>("/api/payments/admin/all");
+      setPayments(Array.isArray(r.data) ? r.data : []);
+    } catch {
+      setPayments([]);
     } finally {
       setLoadingOrders(false);
     }
@@ -69,7 +69,6 @@ export default function AdminOrdersPage() {
 
   useEffect(() => {
     load();
-    apiGet<{ data: any[] }>("/api/payments/admin/all").then((r) => setPayments(Array.isArray(r.data) ? r.data : [])).catch(() => setPayments([]));
     const onFocus = () => load();
     window.addEventListener("focus", onFocus);
     const unsubscribe = subscribeOrderData(load);
@@ -109,15 +108,15 @@ export default function AdminOrdersPage() {
                   const refunded = isRefunded(o);
                   const paid = String(o.paymentStatus || "").toLowerCase() === "paid";
                   const canRefund = status === "cancelled" && paid && !refunded;
-                  return <tr key={o._id} className="border-t dark:border-slate-800">
+                  return <tr key={o._id} className={`border-t ${refundedRowClass(o)}`}>
                     <td className="p-3">{o.listing?.title}</td>
                     <td className="p-3">{o.buyer?.name}</td>
                     <td className="p-3">{o.seller?.name}</td>
-                    <td className="p-3"><AmountCell order={o} /></td>
+                    <td className={`p-3 ${refundedCellClass(o)}`}><AmountCell order={o} /></td>
                     <td className="p-3 whitespace-nowrap"><DateTimeCell value={o.createdAt || o.updatedAt} /></td>
-                    <td className="p-3"><div className="leading-tight"><span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${statusClasses(status)}`}>{orderStatusLabel(status, "admin")}</span>{fulfillmentCopy(status) && <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">{fulfillmentCopy(status)}</p>}</div></td>
-                    <td className="p-3">{refunded ? <span className="inline-flex rounded-full bg-orange-100 px-2.5 py-1 text-xs font-semibold text-orange-700 dark:bg-orange-900/40 dark:text-orange-300">Refunded</span> : <span className="capitalize">{o.paymentStatus}</span>}</td>
-                    <td className="p-3"><button type="button" onClick={() => canRefund && setRefundId(String(o._id))} disabled={!canRefund} className={`rounded-lg px-3 py-2 text-xs font-semibold transition ${canRefund ? "bg-orange-500 text-white hover:bg-orange-600 dark:bg-orange-500 dark:hover:bg-orange-600" : "cursor-not-allowed bg-slate-200 text-slate-500 dark:bg-slate-800 dark:text-slate-400"}`}>{refunded ? "Refunded" : "Refund"}</button></td>
+                    <td className={`p-3 ${refundedCellClass(o)}`}><div className="leading-tight"><span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${statusClasses(status)}`}>{orderStatusLabel(status, "admin")}</span>{fulfillmentCopy(status) && <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">{fulfillmentCopy(status)}</p>}</div></td>
+                    <td className={`p-3 ${refundedCellClass(o)}`}>{refunded ? <span className="inline-flex rounded-full bg-orange-100 px-2.5 py-1 text-xs font-semibold text-orange-700 dark:bg-orange-900/40 dark:text-orange-300">Refunded</span> : <span className="capitalize">{o.paymentStatus}</span>}</td>
+                    <td className={`p-3 ${refundedCellClass(o)}`}><button type="button" onClick={() => canRefund && setRefundId(String(o._id))} disabled={!canRefund} className={`rounded-lg px-3 py-2 text-xs font-semibold transition ${canRefund ? "bg-orange-500 text-white hover:bg-orange-600 dark:bg-orange-500 dark:hover:bg-orange-600" : "cursor-not-allowed bg-slate-200 text-slate-500 dark:bg-slate-800 dark:text-slate-400"}`}>Refund</button></td>
                     <td className="p-3"><button type="button" onClick={() => setSelectedId(String(o._id))} className="btn-outline px-3 py-2 text-xs">Pay Details</button></td>
                   </tr>;
                 })}
@@ -130,7 +129,7 @@ export default function AdminOrdersPage() {
       <div className="card overflow-x-auto">
         <div className="p-4 font-semibold border-b dark:border-slate-800">Transactions / Payments</div>
         <table className="min-w-full text-sm"><thead className="bg-slate-50 text-left text-slate-600 dark:bg-slate-900 dark:text-slate-300"><tr><th className="p-3">Tx ID</th><th className="p-3">Buyer</th><th className="p-3">Amount</th><th className="p-3">Method</th><th className="p-3">Status</th></tr></thead>
-          <tbody>{payments.map(p=>(<tr key={p._id} className="border-t dark:border-slate-800"><td className="p-3 font-mono text-xs">{p.transactionId}</td><td className="p-3">{p.buyer?.name}</td><td className="p-3">{formatBDT(p.amount)}</td><td className="p-3">{p.method}</td><td className="p-3 capitalize">{p.status}</td></tr>))}
+          <tbody>{payments.map(p=>(<tr key={p._id} className={`border-t ${refundedRowClass(p)}`}><td className="p-3 font-mono text-xs">{p.transactionId}</td><td className="p-3">{p.buyer?.name}</td><td className={`p-3 ${refundedCellClass(p)}`}>{formatBDT(isRefunded(p) ? netAmount(p) : p.amount)}</td><td className="p-3">{p.method}</td><td className={`p-3 ${refundedCellClass(p)}`}>{isRefunded(p) ? <span className="inline-flex rounded-full bg-orange-100 px-2.5 py-1 text-xs font-semibold text-orange-700 dark:bg-orange-900/40 dark:text-orange-300">Refunded</span> : <span className="capitalize">{p.status}</span>}</td></tr>))}
           {!payments.length && <tr><td className="p-6 text-slate-500" colSpan={5}>No payments.</td></tr>}</tbody>
         </table>
       </div>

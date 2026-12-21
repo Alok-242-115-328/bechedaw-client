@@ -5,7 +5,7 @@ import { apiGet, apiPatch } from "@/lib/api";
 import { formatBDT } from "@/lib/utils";
 import { ReceiptModal, fulfillmentCopy, orderStatusLabel } from "@/components/ui/ReceiptModal";
 import { ConfirmActionModal } from "@/components/ui/ConfirmActionModal";
-import { applyOrderFlow, displayStatus, effectiveStatus, notifyOrdersRefresh, orderSyncKey, subscribeOrderData } from "@/lib/orderFlow";
+import { applyOrderFlow, displayStatus, isRefunded, netAmount, notifyOrdersRefresh, orderSyncKey, refundedCellClass, refundedRowClass, subscribeOrderData } from "@/lib/orderFlow";
 import toast from "react-hot-toast";
 
 function DateTimeCell({ value }: { value?: string }) {
@@ -20,6 +20,7 @@ function DateTimeCell({ value }: { value?: string }) {
 }
 
 function statusClasses(status: string) {
+  if (status === "refunded") return "bg-orange-100 text-orange-700 dark:bg-orange-900/40 dark:text-orange-300";
   if (status === "cancelled") return "bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300";
   if (status === "confirmed" || status === "delivered") return "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300";
   if (status === "shipped") return "bg-sky-100 text-sky-700 dark:bg-sky-900/40 dark:text-sky-300";
@@ -105,13 +106,13 @@ export default function SellerSalesPage() {
                 {orders.map((o) => {
                   const status = displayStatus(o);
                   return (
-                    <tr key={o._id} className="border-t dark:border-slate-800">
+                    <tr key={o._id} className={`border-t ${refundedRowClass(o)}`}>
                       <td className="p-3">{o.listing?.title}</td>
                       <td className="p-3">{o.buyer?.name}</td>
-                      <td className="p-3">{formatBDT(o.amount)}</td>
+                      <td className={`p-3 ${refundedCellClass(o)}`}>{formatBDT(isRefunded(o) ? netAmount(o) : o.amount)}</td>
                       <td className="p-3 whitespace-nowrap"><DateTimeCell value={o.createdAt || o.updatedAt} /></td>
-                      <td className="p-3"><span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${statusClasses(status)}`}>{orderStatusLabel(status, "seller-sales")}</span></td>
-                      <td className="p-3">{String(o.paymentStatus || "").toLowerCase() === "paid" ? <span className="inline-flex rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-semibold text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300">Paid</span> : String(o.paymentStatus || "").toLowerCase() === "refunded" ? <span className="inline-flex rounded-full bg-orange-100 px-2.5 py-1 text-xs font-semibold text-orange-700 dark:bg-orange-900/40 dark:text-orange-300">Refunded</span> : <span className="inline-flex rounded-full bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-700 dark:bg-amber-900/40 dark:text-amber-300">Pending</span>}</td>
+                      <td className={`p-3 ${refundedCellClass(o)}`}><span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${statusClasses(status)}`}>{orderStatusLabel(status, "seller-sales")}</span></td>
+                      <td className={`p-3 ${refundedCellClass(o)}`}>{isRefunded(o) ? <span className="inline-flex rounded-full bg-orange-100 px-2.5 py-1 text-xs font-semibold text-orange-700 dark:bg-orange-900/40 dark:text-orange-300">Refunded</span> : String(o.paymentStatus || "").toLowerCase() === "paid" ? <span className="inline-flex rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-semibold text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300">Paid</span> : <span className="inline-flex rounded-full bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-700 dark:bg-amber-900/40 dark:text-amber-300">Pending</span>}</td>
                       <td className="p-3">
                         {(status === "confirmed" || status === "pending") ? (
                           <div className="flex items-center gap-2">

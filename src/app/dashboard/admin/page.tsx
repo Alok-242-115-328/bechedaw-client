@@ -5,7 +5,7 @@ import { ProfilePhotoEditor } from "@/components/profile/ProfilePhotoEditor";
 import { RangeSwitcher, type Range } from "@/components/dashboard/RangeSwitcher";
 import { useAuth } from "@/hooks/useAuth";
 import { apiGet, apiPatch } from "@/lib/api";
-import { notifyOrdersRefresh, subscribeOrderData } from "@/lib/orderFlow";
+import { applyOrderFlow, effectiveStatus, isPaidOrder, isRefunded, netAmount, notifyOrdersRefresh, subscribeOrderData } from "@/lib/orderFlow";
 import { formatBDT } from "@/lib/utils";
 import toast from "react-hot-toast";
 import { Area, AreaChart, CartesianGrid, Cell, LabelList, Legend, Line, Pie, PieChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
@@ -70,10 +70,24 @@ export default function AdminDashboard() {
   const [data, setData] = useState<any>(null);
   const [err, setErr] = useState("");
   const [range, setRange] = useState<Range>("month");
+  const [activeOrderCount, setActiveOrderCount] = useState<number | null>(null);
+  const [activePaymentCount, setActivePaymentCount] = useState<number | null>(null);
+  const [activeRevenue, setActiveRevenue] = useState<number | null>(null);
 
   useEffect(() => {
     let alive = true;
-    const load = () => apiGet<{ data: any }>(`/api/analytics/admin?range=${range}`).then((r) => { if (alive) setData(r.data); }).catch((e) => { if (alive) setErr(e.message); });
+    const load = () => {
+      apiGet<{ data: any }>(`/api/analytics/admin?range=${range}`).then((r) => { if (alive) setData(r.data); }).catch((e) => { if (alive) setErr(e.message); });
+      apiGet<{ data: any[] }>("/api/orders/admin/all").then((r) => {
+        if (!alive) return;
+        const rows = (Array.isArray(r.data) ? r.data : []).map(applyOrderFlow);
+        const active = rows.filter((o: any) => effectiveStatus(o) !== "cancelled" && !isRefunded(o));
+        const activePaid = active.filter((o: any) => isPaidOrder(o));
+        setActiveOrderCount(active.length);
+        setActivePaymentCount(activePaid.length);
+        setActiveRevenue(activePaid.reduce((sum: number, o: any) => sum + netAmount(o), 0));
+      }).catch(() => { if (alive) { setActiveOrderCount(null); setActivePaymentCount(null); setActiveRevenue(null); } });
+    };
     load();
     const onFocus = () => load();
     window.addEventListener("focus", onFocus);
@@ -94,9 +108,9 @@ export default function AdminDashboard() {
   }
 
   const s = data?.summary || {};
-  const rev = Number(s.totalRevenue ?? s.revenue ?? 0);
-  const totalOrdersCount = Number(s.orders ?? 0);
-  const paymentsCount = Number(s.payments ?? s.totalPayments ?? s.paymentsCount ?? 0);
+  const rev = activeRevenue ?? Number(s.totalRevenue ?? s.revenue ?? 0);
+  const totalOrdersCount = activeOrderCount ?? Number(s.confirmedOrders ?? s.orders ?? 0);
+  const paymentsCount = activePaymentCount ?? Number(s.payments ?? s.totalPayments ?? s.paymentsCount ?? 0);
   const cards = [["Users", s.users ?? 0], ["Sellers", s.sellers ?? 0], ["Listings", s.listings ?? 0], ["Orders", totalOrdersCount], ["Payments", Number.isFinite(paymentsCount) ? paymentsCount : 0], ["Revenue", formatBDT(Number.isFinite(rev) ? rev : 0)]];
 
   const formatLabel = (label: string) => {
@@ -116,20 +130,13 @@ export default function AdminDashboard() {
   let chartData = first > 0 ? rows.slice(first) : rows;
   const activePoints = chartData.filter((r: any) => Number(r.orders || 0) !== 0 || Number(r.revenue || 0) !== 0);
   if (activePoints.length === 1) {
-    const only = activePoints[0];
-    const syncedOrders = totalOrdersCount > 0 ? totalOrdersCount : only.orders;
-    chartData = [{ label: "Start", orders: 0, revenue: 0 }, { ...only, orders: syncedOrders }];
-  } else if (chartData.length > 0 && (range === "month" || range === "week")) {
-    const seriesSum = chartData.reduce((acc: number, item: any) => acc + Number(item.orders || 0), 0);
-    if (totalOrdersCount > seriesSum) {
-      const diff = totalOrdersCount - seriesSum;
-      chartData = chartData.map((item: any, idx: number) => idx === chartData.length - 1 ? { ...item, orders: Number(item.orders || 0) + diff } : item);
-    }
-    if (chartData[0].orders !== 0) { chartData = [{ label: "Start", orders: 0, revenue: 0 }, ...chartData]; }
+    chartData = [{ label: "Start", orders: 0, revenue: 0 }, activePoints[0]];
+  } else if (chartData.length > 0 && chartData[0].orders !== 0) {
+    chartData = [{ label: "Start", orders: 0, revenue: 0 }, ...chartData];
   }
 
   const maxOrders = chartData.reduce((m: number, r: any) => Math.max(m, Number(r.orders || 0)), 0);
-  const yAxisMax = Math.max(maxOrders, totalOrdersCount, 0) + 4;
+  const yAxisMax = Math.max(maxOrders, 0) + 4;
   const singlePointLabel = activePoints.length === 1 ? activePoints[0].label : null;
   const minWidth = Math.max(100, chartData.length * (range === "hour" ? 42 : 72));
   const categories = (data?.popularCategories || []).map((d: any) => ({ name: d.category || d.name || "Other", value: Number(d.listings || d.value || 0) }));

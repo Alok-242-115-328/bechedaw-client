@@ -12,6 +12,7 @@ function valueOrNotProvided(value?: string) {
 }
 
 function statusClasses(status: string) {
+  if (status === "refunded") return "bg-orange-100 text-orange-700 dark:bg-orange-900/40 dark:text-orange-300";
   if (status === "confirmed" || status === "delivered") return "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300";
   if (status === "shipped") return "bg-sky-100 text-sky-700 dark:bg-sky-900/40 dark:text-sky-300";
   return "bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300";
@@ -53,7 +54,6 @@ function CancelledBadge({ order, admin }: { order: any; admin: AdminContact }) {
     };
   }, [open]);
 
-  const paid = String(order?.paymentStatus || "").toLowerCase() === "paid";
   const copyPhone = async () => {
     if (!admin.phone) return;
     try {
@@ -79,7 +79,7 @@ function CancelledBadge({ order, admin }: { order: any; admin: AdminContact }) {
       </button>
       {open && typeof document !== "undefined" && createPortal(
         <div ref={popRef} style={{ position: "fixed", top: pos.top, left: pos.left, width: 288, zIndex: 80 }} className="rounded-xl border border-red-200 bg-white p-3 text-left shadow-xl dark:border-red-900/40 dark:bg-slate-900">
-          <p className="text-xs font-semibold text-red-700 dark:text-red-300">Contact to your admin</p>
+          <p className="text-xs font-semibold text-red-700 dark:text-red-300">Contact your admin</p>
           <div className="mt-2 flex items-center gap-2">
             <UserAvatar user={admin} size="sm" />
             <div className="min-w-0">
@@ -92,7 +92,7 @@ function CancelledBadge({ order, admin }: { order: any; admin: AdminContact }) {
             <button type="button" onClick={copyPhone} disabled={!admin.phone} className="inline-flex shrink-0 items-center gap-1 rounded-md border border-slate-200 px-2 py-1 text-[10px] font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800">{copied ? <><Check className="h-3 w-3" />Copied</> : <><Copy className="h-3 w-3" />Copy</>}</button>
           </div>
           <p className="mt-1 text-[11px] text-slate-600 dark:text-slate-300">Address: <span className="font-medium text-slate-900 dark:text-white">{valueOrNotProvided(admin.address)}</span></p>
-          <p className="mt-2 text-[11px] leading-relaxed text-red-700 dark:text-red-300">{paid ? "The seller cancelled your order - don't worry, your payment goes to your admin, not the seller. Please contact your admin." : "The seller cancelled this order. Please contact your admin if you need help."}</p>
+          <p className="mt-2 rounded-lg border border-amber-200 bg-amber-50 p-2 text-[11px] leading-relaxed text-amber-700 dark:border-amber-800/70 dark:bg-amber-950/20 dark:text-amber-200">Your money is not sent to the seller yet; it is in the admin's hand, so contact your admin.</p>
         </div>, document.body)}
     </div>
   );
@@ -116,11 +116,6 @@ export function PurchaseStatusCell({ order, admin, onReceive, onCancel }: { orde
             <button type="button" onClick={() => onReceive(String(order._id))} className="rounded-lg bg-emerald-600 px-2.5 py-1.5 text-xs font-semibold text-white transition hover:bg-emerald-700 dark:bg-emerald-500 dark:hover:bg-emerald-600">Received</button>
           </>
         )}
-        {status === "cancelled" && (
-          <select className="input w-[112px] py-1 text-xs" value="cancelled" disabled aria-label="Order status">
-            <option value="cancelled">Cancelled</option>
-          </select>
-        )}
         {status !== "delivered" && status !== "cancelled" && !refunded && (
           <button type="button" onClick={() => canCancel && onCancel(String(order._id))} disabled={!canCancel} className={`rounded-lg px-2.5 py-1.5 text-xs font-semibold transition ${canCancel ? "bg-red-600 text-white hover:bg-red-700 dark:bg-red-500 dark:hover:bg-red-600" : "cursor-not-allowed bg-slate-200 text-slate-500 dark:bg-slate-800 dark:text-slate-400"}`}>Cancel</button>
         )}
@@ -130,7 +125,6 @@ export function PurchaseStatusCell({ order, admin, onReceive, onCancel }: { orde
       {status === "delivered" && !order?.reviewed && String(order?.listing?._id || order?.listing || order?.listingId || "") && (
         <Link href={`/listings/${String(order?.listing?._id || order?.listing || order?.listingId || "")}#reviews`} onClick={() => { markReviewed(String(order._id)); notifyOrdersRefresh(); }} className="mt-1 inline-flex rounded-lg border border-emerald-200 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 transition hover:bg-emerald-50 dark:border-emerald-800 dark:text-emerald-300 dark:hover:bg-emerald-950/30">Review</Link>
       )}
-      {refunded && <p className="mt-1 text-[11px] font-semibold text-orange-600 dark:text-orange-300">Refunded</p>}
     </div>
   );
 }

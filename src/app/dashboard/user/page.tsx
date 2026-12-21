@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { DashboardShell } from "@/components/layout/DashboardShell";
 import { RangeSwitcher, type Range } from "@/components/dashboard/RangeSwitcher";
 import { apiGet } from "@/lib/api";
-import { subscribeOrderData } from "@/lib/orderFlow";
+import { applyOrderFlow, effectiveStatus, isPaidOrder, isRefunded, netAmount, subscribeOrderData } from "@/lib/orderFlow";
 import { formatBDT } from "@/lib/utils";
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from "recharts";
 
@@ -27,12 +27,18 @@ function trimLeadingZeros<T extends Record<string, any>>(rows: T[], keys: string
 export default function UserDashboard() {
   const [data, setData] = useState<any>(null);
   const [paidTotal, setPaidTotal] = useState<number | null>(null);
+  const [activeOrderCount, setActiveOrderCount] = useState<number | null>(null);
   const [range, setRange] = useState<Range>("month");
   useEffect(()=>{
     let alive = true;
     const load = () => {
       apiGet<{data:any}>(`/api/analytics/user?range=${range}`).then(r=>{ if(alive) setData(r.data); }).catch(()=>{ if(alive) setData(null); });
-      apiGet<{data:any[]}>("/api/orders/mine").then(r=>{ if(alive) setPaidTotal((r.data||[]).filter((o:any)=>o?.paymentStatus==="paid").reduce((sum:number,o:any)=>sum+Number(o?.amount||0) - Number(o?.refundAmount||0),0)); }).catch(()=>{});
+      apiGet<{data:any[]}>("/api/orders/mine").then(r=>{
+        if (!alive) return;
+        const rows = (Array.isArray(r.data) ? r.data : []).map(applyOrderFlow);
+        setPaidTotal(rows.filter((o:any)=>isPaidOrder(o)).reduce((sum:number,o:any)=>sum+netAmount(o),0));
+        setActiveOrderCount(rows.filter((o:any)=>effectiveStatus(o)!=="cancelled" && !isRefunded(o)).length);
+      }).catch(()=>{});
     };
     load();
     const onFocus = () => load();
@@ -42,7 +48,7 @@ export default function UserDashboard() {
   },[range]);
   const s = data?.summary || {};
   const cards = [
-    ["Total Orders", s.totalOrders ?? "-"],
+    ["Total Orders", activeOrderCount ?? s.totalOrders ?? "-"],
     ["Pending", s.pending ?? "-"],
     ["Completed", s.completed ?? "-"],
     ["Total Spent", formatBDT(paidTotal ?? s.totalSpent ?? 0)],
