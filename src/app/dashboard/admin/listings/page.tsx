@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { DashboardShell } from "@/components/layout/DashboardShell";
 import { apiGet, apiPatch, apiDelete } from "@/lib/api";
+import { formatBDT } from "@/lib/utils";
 import toast from "react-hot-toast";
 
 function OrdersOrbitalLoader() {
@@ -158,7 +159,7 @@ export default function AdminListingsPage() {
                         </td>
                         <td className="p-3">{i.title}</td>
                         <td className="p-3">{i.seller?.name}</td>
-                        <td className="p-3">${Number(i.price).toLocaleString()}</td>
+                        <td className="p-3">{formatBDT(i.price)}</td>
                         <td className="p-3 capitalize">{i.status}</td>
                         <td className="p-3">
                           <div className="flex flex-wrap items-center gap-2">

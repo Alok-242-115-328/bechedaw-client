@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Image from "next/image";
 import { apiGet, apiPost, apiDelete } from "@/lib/api";
+import { formatBDT } from "@/lib/utils";
 import type { Listing } from "@/types";
 import toast from "react-hot-toast";
 import { Skeleton } from "@/components/ui/Skeleton";
@@ -106,7 +107,7 @@ export default function ListingDetailsPage() {
             {reviewCount > 0 && <span>({reviewCount} reviews)</span>}
           </div>
           <div className="mt-6 grid grid-cols-2 gap-4 text-sm">
-            <div className="card p-4"><p className="text-slate-500">Price</p><p className="text-2xl font-bold text-slate-900 dark:text-white">{item.price != null ? `${Number(item.price).toLocaleString()}` : "Price N/A"}</p></div>
+            <div className="card p-4"><p className="text-slate-500">Price</p><p className="text-2xl font-bold text-slate-900 dark:text-white">{item.price != null ? formatBDT(item.price) : "Price N/A"}</p></div>
             <div className="card p-4"><p className="text-slate-500">Condition</p><p className="font-semibold capitalize">{item.condition}</p></div>
             <div className="card p-4"><p className="text-slate-500">Location</p><p className="font-semibold">{item.location}</p></div>
             <div className="card p-4"><p className="text-slate-500">Views</p><p className="font-semibold">{item.views || 0}</p></div>

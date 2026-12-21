@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { Copy, Check, X } from "lucide-react";
 import { apiGet } from "@/lib/api";
 import { useAuth } from "@/hooks/useAuth";
+import { formatBDT } from "@/lib/utils";
 import { UserAvatar } from "@/components/ui/UserAvatar";
 import { applyOrderFlow, isRefunded, netAmount, subscribeOrderData } from "@/lib/orderFlow";
 
@@ -172,7 +173,7 @@ export function ReceiptModal({ order, onClose, syncKey, statusContext = "admin" 
               </div>
               <div className="min-w-0">
                 <p className="font-semibold text-slate-900 dark:text-white">{listing.title || "Purchased product"}</p>
-                <p className="text-sm text-slate-600 dark:text-slate-300">${Number(listing.price ?? amount).toLocaleString()}</p>
+                <p className="text-sm text-slate-600 dark:text-slate-300">{formatBDT(listing.price ?? amount)}</p>
               </div>
             </div>
           </div>
@@ -197,12 +198,12 @@ export function ReceiptModal({ order, onClose, syncKey, statusContext = "admin" 
               <span className="text-sm text-slate-600 dark:text-slate-300">Total amount</span>
               {refunded ? (
                 <div className="text-right">
-                  <span className="mr-2 text-sm text-slate-400 line-through">${amount.toLocaleString()}</span>
-                  <span className="text-xl font-bold text-emerald-700 dark:text-emerald-300">${net.toLocaleString()}</span>
-                  <p className="text-[11px] font-medium text-orange-600 dark:text-orange-300">Refunded ${refundAmount.toLocaleString()}</p>
+                  <span className="mr-2 text-sm text-slate-400 line-through">{formatBDT(amount)}</span>
+                  <span className="text-xl font-bold text-emerald-700 dark:text-emerald-300">{formatBDT(net)}</span>
+                  <p className="text-[11px] font-medium text-orange-600 dark:text-orange-300">Refunded {formatBDT(refundAmount)}</p>
                 </div>
               ) : (
-                <span className="text-xl font-bold text-emerald-700 dark:text-emerald-300">${amount.toLocaleString()}</span>
+                <span className="text-xl font-bold text-emerald-700 dark:text-emerald-300">{formatBDT(amount)}</span>
               )}
             </div>
             <div className="mt-2 flex items-center justify-between text-sm">

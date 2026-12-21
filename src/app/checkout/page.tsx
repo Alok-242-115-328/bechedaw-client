@@ -2,6 +2,7 @@
 import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { apiGet, apiPost } from "@/lib/api";
+import { formatBDT } from "@/lib/utils";
 import toast from "react-hot-toast";
 
 function CheckoutInner() {
@@ -36,7 +37,7 @@ function CheckoutInner() {
         <div className="mt-6 space-y-3 text-sm">
           <div className="flex justify-between"><span className="text-slate-500">Order ID</span><span className="font-mono">{order._id}</span></div>
           <div className="flex justify-between"><span className="text-slate-500">Item</span><span>{order.listing?.title}</span></div>
-          <div className="flex justify-between"><span className="text-slate-500">Amount</span><span className="font-bold">${Number(order.amount).toLocaleString()}</span></div>
+          <div className="flex justify-between"><span className="text-slate-500">Amount</span><span className="font-bold">{formatBDT(order.amount)}</span></div>
           <div className="flex justify-between"><span className="text-slate-500">Payment status</span><span className="capitalize">{order.paymentStatus}</span></div>
         </div>
         <div className="mt-6">

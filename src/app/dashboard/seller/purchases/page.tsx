@@ -7,6 +7,7 @@ import { ReceiptModal } from "@/components/ui/ReceiptModal";
 import { ConfirmActionModal } from "@/components/ui/ConfirmActionModal";
 import { PurchaseStatusCell } from "@/components/orders/PurchaseStatusCell";
 import { applyOrderFlow, adminFromOrder, isRefunded, netAmount, notifyOrdersRefresh, orderSyncKey, subscribeOrderData } from "@/lib/orderFlow";
+import { formatBDT } from "@/lib/utils";
 import toast from "react-hot-toast";
 
 function DateTimeCell({ value }: { value?: string }) {
@@ -37,11 +38,11 @@ function PaymentCell({ order }: { order: any }) {
 function AmountCell({ order }: { order: any }) {
   const amount = Number(order?.amount || 0);
   const refunded = isRefunded(order);
-  if (!refunded) return <>${amount.toLocaleString()}</>;
+  if (!refunded) return <>{formatBDT(amount)}</>;
   return (
     <div className="leading-tight">
-      <span className="mr-2 text-xs text-slate-400 line-through">${amount.toLocaleString()}</span>
-      <span className="font-semibold text-slate-900 dark:text-white">${netAmount(order).toLocaleString()}</span>
+      <span className="mr-2 text-xs text-slate-400 line-through">{formatBDT(amount)}</span>
+      <span className="font-semibold text-slate-900 dark:text-white">{formatBDT(netAmount(order))}</span>
     </div>
   );
 }
@@ -119,7 +120,7 @@ export default function SellerPurchasesPage() {
   return (
     <DashboardShell role="seller" title="My Purchases">
       <div className="mb-6 grid gap-4 sm:grid-cols-2">
-        <div className="card p-5"><p className="text-sm text-slate-500">Total Cost</p><p className="mt-2 text-2xl font-bold text-emerald-700 dark:text-emerald-300">${totalCost.toLocaleString()}</p></div>
+        <div className="card p-5"><p className="text-sm text-slate-500">Total Cost</p><p className="mt-2 text-2xl font-bold text-emerald-700 dark:text-emerald-300">{formatBDT(totalCost)}</p></div>
         <div className="card p-5"><p className="text-sm text-slate-500">Total Purchases / Orders</p><p className="mt-2 text-2xl font-bold text-slate-900 dark:text-white">{orders.length}</p></div>
       </div>
       <div className="card overflow-x-auto">

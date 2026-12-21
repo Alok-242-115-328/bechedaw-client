@@ -6,6 +6,7 @@ import { Heart, Star } from "lucide-react";
 import toast from "react-hot-toast";
 import { apiDelete, apiGet, apiPost } from "@/lib/api";
 import { useSessionUser } from "@/hooks/useSessionUser";
+import { formatBDT } from "@/lib/utils";
 import type { Listing } from "@/types";
 
 export function ListingCard({ item, wished = false, onToggleWish }: { item: Listing; wished?: boolean; onToggleWish?: (id: string) => void }) {
@@ -49,7 +50,7 @@ export function ListingCard({ item, wished = false, onToggleWish }: { item: List
           {reviewCount > 0 && <span>({reviewCount})</span>}
         </div>
         <div className="mt-4 flex items-center justify-between gap-3 border-t border-slate-100 pt-3 dark:border-slate-800">
-          <span className="text-lg font-bold text-slate-900 dark:text-white">{item.price != null ? `$${Number(item.price).toLocaleString()}` : "Price N/A"}</span>
+          <span className="text-lg font-bold text-slate-900 dark:text-white">{item.price != null ? formatBDT(item.price) : "Price N/A"}</span>
           <Link href={`/listings/${item._id}`} className="btn-outline px-3 py-2 text-xs">Details</Link>
         </div>
       </div>

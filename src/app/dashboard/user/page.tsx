@@ -4,6 +4,7 @@ import { DashboardShell } from "@/components/layout/DashboardShell";
 import { RangeSwitcher, type Range } from "@/components/dashboard/RangeSwitcher";
 import { apiGet } from "@/lib/api";
 import { subscribeOrderData } from "@/lib/orderFlow";
+import { formatBDT } from "@/lib/utils";
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from "recharts";
 
 function formatLabel(label: string, range: Range) {
@@ -44,7 +45,7 @@ export default function UserDashboard() {
     ["Total Orders", s.totalOrders ?? "-"],
     ["Pending", s.pending ?? "-"],
     ["Completed", s.completed ?? "-"],
-    ["Total Spent", `$${Number(paidTotal ?? s.totalSpent ?? 0).toLocaleString()}`],
+    ["Total Spent", formatBDT(paidTotal ?? s.totalSpent ?? 0)],
   ];
   const rows = (data?.monthlyOrders || data?.series || []).map((d:any) => ({ label: formatLabel(String(d.label || d.month || ""), range), orders: Number(d.orders||0), spent: Number(d.spent||d.revenue||0) }));
   const chartData = trimLeadingZeros(rows, ["orders", "spent"]);
@@ -66,7 +67,7 @@ export default function UserDashboard() {
                 <CartesianGrid strokeDasharray="3 3" stroke="#64748b" strokeOpacity={0.35} vertical={false} />
                 <XAxis dataKey="label" tick={{fontSize:12, fill:"#64748b"}} axisLine={{stroke:"#94a3b8"}} tickLine={{stroke:"#94a3b8"}} minTickGap={16} interval="preserveStartEnd" />
                 <YAxis tick={{fontSize:12, fill:"#64748b"}} axisLine={{stroke:"#94a3b8"}} tickLine={{stroke:"#94a3b8"}} allowDecimals={false} />
-                <Tooltip cursor={{ fill: "rgba(16,185,129,0.08)" }} contentStyle={{ borderRadius: 12, borderColor: "#99f6e4" }} formatter={(value:any, name:any) => [name === "spent" ? `$${Number(value).toLocaleString()}` : value, name === "spent" ? "Spent" : "Orders"]} />
+                <Tooltip cursor={{ fill: "rgba(16,185,129,0.08)" }} contentStyle={{ borderRadius: 12, borderColor: "#99f6e4" }} formatter={(value:any, name:any) => [name === "spent" ? formatBDT(value) : value, name === "spent" ? "Spent" : "Orders"]} />
                 <Bar dataKey="orders" name="Orders" fill="#0f766e" radius={[8,8,0,0]} maxBarSize={44} />
               </BarChart>
             </ResponsiveContainer>

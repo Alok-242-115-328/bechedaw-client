@@ -7,6 +7,7 @@ import { ReceiptModal } from "@/components/ui/ReceiptModal";
 import { ConfirmActionModal } from "@/components/ui/ConfirmActionModal";
 import { PurchaseStatusCell } from "@/components/orders/PurchaseStatusCell";
 import { applyOrderFlow, adminFromOrder, isRefunded, netAmount, notifyOrdersRefresh, orderSyncKey, subscribeOrderData } from "@/lib/orderFlow";
+import { formatBDT } from "@/lib/utils";
 import toast from "react-hot-toast";
 
 function DateTimeCell({ value }: { value?: string }) {
@@ -37,11 +38,11 @@ function PaymentCell({ order }: { order: any }) {
 function AmountCell({ order }: { order: any }) {
   const amount = Number(order?.amount || 0);
   const refunded = isRefunded(order);
-  if (!refunded) return <>${amount.toLocaleString()}</>;
+  if (!refunded) return <>{formatBDT(amount)}</>;
   return (
     <div className="leading-tight">
-      <span className="mr-2 text-xs text-slate-400 line-through">${amount.toLocaleString()}</span>
-      <span className="font-semibold text-slate-900 dark:text-white">${netAmount(order).toLocaleString()}</span>
+      <span className="mr-2 text-xs text-slate-400 line-through">{formatBDT(amount)}</span>
+      <span className="font-semibold text-slate-900 dark:text-white">{formatBDT(netAmount(order))}</span>
     </div>
   );
 }

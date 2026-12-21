@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { DashboardShell } from "@/components/layout/DashboardShell";
 import { apiGet, apiPatch } from "@/lib/api";
+import { formatBDT } from "@/lib/utils";
 import { ReceiptModal, fulfillmentCopy, orderStatusLabel } from "@/components/ui/ReceiptModal";
 import { ConfirmActionModal } from "@/components/ui/ConfirmActionModal";
 import { applyOrderFlow, displayStatus, effectiveStatus, notifyOrdersRefresh, orderSyncKey, subscribeOrderData } from "@/lib/orderFlow";
@@ -107,7 +108,7 @@ export default function SellerSalesPage() {
                     <tr key={o._id} className="border-t dark:border-slate-800">
                       <td className="p-3">{o.listing?.title}</td>
                       <td className="p-3">{o.buyer?.name}</td>
-                      <td className="p-3">${Number(o.amount).toLocaleString()}</td>
+                      <td className="p-3">{formatBDT(o.amount)}</td>
                       <td className="p-3 whitespace-nowrap"><DateTimeCell value={o.createdAt || o.updatedAt} /></td>
                       <td className="p-3"><span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${statusClasses(status)}`}>{orderStatusLabel(status, "seller-sales")}</span></td>
                       <td className="p-3">{String(o.paymentStatus || "").toLowerCase() === "paid" ? <span className="inline-flex rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-semibold text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300">Paid</span> : String(o.paymentStatus || "").toLowerCase() === "refunded" ? <span className="inline-flex rounded-full bg-orange-100 px-2.5 py-1 text-xs font-semibold text-orange-700 dark:bg-orange-900/40 dark:text-orange-300">Refunded</span> : <span className="inline-flex rounded-full bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-700 dark:bg-amber-900/40 dark:text-amber-300">Pending</span>}</td>

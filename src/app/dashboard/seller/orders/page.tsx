@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { DashboardShell } from "@/components/layout/DashboardShell";
 import { apiGet, apiPatch } from "@/lib/api";
+import { formatBDT } from "@/lib/utils";
 import { ConfirmActionModal } from "@/components/ui/ConfirmActionModal";
 import { applyOrderFlow, effectiveStatus, notifyOrdersRefresh, subscribeOrderData } from "@/lib/orderFlow";
 import toast from "react-hot-toast";
@@ -35,7 +36,7 @@ export default function SellerOrdersPage() {
               <tr key={o._id} className="border-t dark:border-slate-800">
                 <td className="p-3">{o.listing?.title}</td>
                 <td className="p-3">{o.buyer?.name}</td>
-                <td className="p-3">${Number(o.amount).toLocaleString()}</td>
+                <td className="p-3">{formatBDT(o.amount)}</td>
                 <td className="p-3 whitespace-nowrap"><DateTimeCell value={o.createdAt || o.updatedAt} /></td>
                 <td className="p-3 capitalize">{status === "delivered" ? "Completed" : status}</td>
                 <td className="p-3">

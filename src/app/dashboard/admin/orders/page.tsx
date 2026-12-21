@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { DashboardShell } from "@/components/layout/DashboardShell";
 import { apiGet, apiPost } from "@/lib/api";
+import { formatBDT } from "@/lib/utils";
 import { ReceiptModal, fulfillmentCopy, orderStatusLabel } from "@/components/ui/ReceiptModal";
 import { ConfirmActionModal } from "@/components/ui/ConfirmActionModal";
 import { applyOrderFlow, displayStatus, effectiveStatus, isRefunded, netAmount, notifyOrdersRefresh, orderSyncKey, subscribeOrderData } from "@/lib/orderFlow";
@@ -38,11 +39,11 @@ function OrdersOrbitalLoader() {
 
 function AmountCell({ order }: { order: any }) {
   const amount = Number(order?.amount || 0);
-  if (!isRefunded(order)) return <>${amount.toLocaleString()}</>;
+  if (!isRefunded(order)) return <>{formatBDT(amount)}</>;
   return (
     <div className="leading-tight">
-      <span className="mr-2 text-xs text-slate-400 line-through">${amount.toLocaleString()}</span>
-      <span className="font-semibold text-slate-900 dark:text-white">${netAmount(order).toLocaleString()}</span>
+      <span className="mr-2 text-xs text-slate-400 line-through">{formatBDT(amount)}</span>
+      <span className="font-semibold text-slate-900 dark:text-white">{formatBDT(netAmount(order))}</span>
     </div>
   );
 }
@@ -129,7 +130,7 @@ export default function AdminOrdersPage() {
       <div className="card overflow-x-auto">
         <div className="p-4 font-semibold border-b dark:border-slate-800">Transactions / Payments</div>
         <table className="min-w-full text-sm"><thead className="bg-slate-50 text-left text-slate-600 dark:bg-slate-900 dark:text-slate-300"><tr><th className="p-3">Tx ID</th><th className="p-3">Buyer</th><th className="p-3">Amount</th><th className="p-3">Method</th><th className="p-3">Status</th></tr></thead>
-          <tbody>{payments.map(p=>(<tr key={p._id} className="border-t dark:border-slate-800"><td className="p-3 font-mono text-xs">{p.transactionId}</td><td className="p-3">{p.buyer?.name}</td><td className="p-3">${Number(p.amount).toLocaleString()}</td><td className="p-3">{p.method}</td><td className="p-3 capitalize">{p.status}</td></tr>))}
+          <tbody>{payments.map(p=>(<tr key={p._id} className="border-t dark:border-slate-800"><td className="p-3 font-mono text-xs">{p.transactionId}</td><td className="p-3">{p.buyer?.name}</td><td className="p-3">{formatBDT(p.amount)}</td><td className="p-3">{p.method}</td><td className="p-3 capitalize">{p.status}</td></tr>))}
           {!payments.length && <tr><td className="p-6 text-slate-500" colSpan={5}>No payments.</td></tr>}</tbody>
         </table>
       </div>

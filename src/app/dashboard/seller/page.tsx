@@ -4,6 +4,7 @@ import { DashboardShell } from "@/components/layout/DashboardShell";
 import { RangeSwitcher, type Range } from "@/components/dashboard/RangeSwitcher";
 import { apiGet } from "@/lib/api";
 import { subscribeOrderData } from "@/lib/orderFlow";
+import { formatBDT } from "@/lib/utils";
 import { Area, AreaChart, CartesianGrid, Legend, Line, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import Link from "next/link";
 
@@ -54,7 +55,7 @@ export default function SellerDashboard() {
     ["Approved", s.approved ?? 0],
     ["Pending", s.pending ?? 0],
     ["Total Payments", Number.isFinite(paymentsCount) ? paymentsCount : 0],
-    ["Sales Revenue", `$${Number.isFinite(rev) ? rev.toLocaleString() : "0"}`],
+    ["Sales Revenue", formatBDT(Number.isFinite(rev) ? rev : 0)],
   ];
   const rows = (data?.monthlySales || data?.series || []).map((d:any) => ({ label: formatLabel(String(d.label || d.month || ""), range), sales: Number(d.sales||d.orders||0), revenue: Number(d.revenue||0) }));
   const chartData = trimLeadingZeros(rows, ["sales", "revenue"]);
@@ -84,7 +85,7 @@ export default function SellerDashboard() {
                 <CartesianGrid strokeDasharray="3 3" stroke="#64748b" strokeOpacity={0.35} vertical={false} />
                 <XAxis dataKey="label" tick={{fontSize:12, fill:"#64748b"}} axisLine={{stroke:"#94a3b8"}} tickLine={{stroke:"#94a3b8"}} minTickGap={16} interval="preserveStartEnd" />
                 <YAxis tick={{fontSize:12, fill:"#64748b"}} axisLine={{stroke:"#94a3b8"}} tickLine={{stroke:"#94a3b8"}} allowDecimals={false} />
-                <Tooltip contentStyle={{ borderRadius: 12, borderColor: "#99f6e4" }} formatter={(value:any, name:any) => [name === "revenue" ? `$${Number(value).toLocaleString()}` : value, name]} />
+                <Tooltip contentStyle={{ borderRadius: 12, borderColor: "#99f6e4" }} formatter={(value:any, name:any) => [name === "revenue" ? formatBDT(value) : value, name]} />
                 <Legend />
                 {singlePoint && <ReferenceLine segment={[{ x: singlePoint.label, y: 0 }, { x: singlePoint.label, y: Math.max(Number(singlePoint.sales||0), Number(singlePoint.revenue||0)) }]} stroke="#10b981" strokeOpacity={0.45} strokeDasharray="4 4" />}
                 <Area type="monotone" dataKey="revenue" name="Revenue" stroke="#0f766e" fill="url(#sellerRevenue)" strokeWidth={2.5} dot={{ r: 4, strokeWidth: 2, fill: "#14b8a6", stroke: "#0f766e" }} activeDot={{ r: 6, fill: "#0f766e", stroke: "#ccfbf1", strokeWidth: 2 }} />

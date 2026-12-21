@@ -6,6 +6,7 @@ import { RangeSwitcher, type Range } from "@/components/dashboard/RangeSwitcher"
 import { useAuth } from "@/hooks/useAuth";
 import { apiGet, apiPatch } from "@/lib/api";
 import { notifyOrdersRefresh, subscribeOrderData } from "@/lib/orderFlow";
+import { formatBDT } from "@/lib/utils";
 import toast from "react-hot-toast";
 import { Area, AreaChart, CartesianGrid, Cell, LabelList, Legend, Line, Pie, PieChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 
@@ -96,7 +97,7 @@ export default function AdminDashboard() {
   const rev = Number(s.totalRevenue ?? s.revenue ?? 0);
   const totalOrdersCount = Number(s.orders ?? 0);
   const paymentsCount = Number(s.payments ?? s.totalPayments ?? s.paymentsCount ?? 0);
-  const cards = [["Users", s.users ?? 0], ["Sellers", s.sellers ?? 0], ["Listings", s.listings ?? 0], ["Orders", totalOrdersCount], ["Payments", Number.isFinite(paymentsCount) ? paymentsCount : 0], ["Revenue", `$${Number.isFinite(rev) ? rev.toLocaleString() : "0"}`]];
+  const cards = [["Users", s.users ?? 0], ["Sellers", s.sellers ?? 0], ["Listings", s.listings ?? 0], ["Orders", totalOrdersCount], ["Payments", Number.isFinite(paymentsCount) ? paymentsCount : 0], ["Revenue", formatBDT(Number.isFinite(rev) ? rev : 0)]];
 
   const formatLabel = (label: string) => {
     const raw = String(label || "");
@@ -159,7 +160,7 @@ export default function AdminDashboard() {
                     <CartesianGrid strokeDasharray="3 3" stroke="#64748b" strokeOpacity={0.35} vertical={false} />
                     <XAxis dataKey="label" tick={{ fontSize: 12, fill: "#64748b" }} axisLine={{ stroke: "#94a3b8" }} tickLine={{ stroke: "#94a3b8" }} minTickGap={16} interval="preserveStartEnd" />
                     <YAxis domain={[0, yAxisMax]} tick={{ fontSize: 12, fill: "#64748b" }} axisLine={{ stroke: "#94a3b8" }} tickLine={{ stroke: "#94a3b8" }} allowDecimals={false} />
-                    <Tooltip contentStyle={{ borderRadius: 12, borderColor: "#99f6e4" }} formatter={(value: any, name: any) => [name === "revenue" ? `$${Number(value).toLocaleString()}` : value, name]} />
+                    <Tooltip contentStyle={{ borderRadius: 12, borderColor: "#99f6e4" }} formatter={(value: any, name: any) => [name === "revenue" ? formatBDT(value) : value, name]} />
                     <Legend />
                     {singlePointLabel && <ReferenceLine x={singlePointLabel} stroke="#10b981" strokeOpacity={0.35} strokeDasharray="4 4" />}
                     <Area type="monotone" dataKey="orders" name="Orders" stroke="#0f766e" fill="url(#adminOrders)" strokeWidth={2.5} dot={{ r: 4, strokeWidth: 2, fill: "#14b8a6", stroke: "#0f766e" }} activeDot={{ r: 6, fill: "#0f766e", stroke: "#ccfbf1", strokeWidth: 2 }}>

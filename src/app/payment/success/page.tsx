@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { apiGet } from "@/lib/api";
+import { formatBDT } from "@/lib/utils";
 
 function Inner() {
   const sp = useSearchParams();
@@ -35,7 +36,7 @@ function Inner() {
         <p className="mt-2 text-slate-600 dark:text-slate-300">{status === "verified" ? "Your payment was verified and the order was updated." : status === "failed" ? (error || "Stripe did not confirm this payment.") : "Confirming your Stripe payment..."}</p>
         <div className="mt-4 space-y-1 text-sm text-slate-500 dark:text-slate-400">
           {paidOrderId && <p>Order: <span className="font-mono">{paidOrderId}</span></p>}
-          {amount != null && <p>Amount: <span className="font-semibold">${Number(amount).toLocaleString()}</span></p>}
+          {amount != null && <p>Amount: <span className="font-semibold">{formatBDT(amount)}</span></p>}
           {txId && <p>Transaction: <span className="font-mono">{txId}</span></p>}
         </div>
         <div className="mt-6 flex justify-center gap-3">
