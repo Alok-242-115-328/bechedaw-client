@@ -88,29 +88,48 @@ function ProductMarquee({ listings, categories }: { listings: Listing[]; categor
 }
 
 // ===== Glowing Brand — single line, full-box tilted rain, roaming professional lens =====
+"use client";
+
+import { useEffect, useState } from "react";
+
 // ===== Glowing Brand — tilted magnifier with handle (black in light / blue in dark) =====
 function GlowingBrand() {
   const brand = "Bechedaw.com";
   const rest = " Trusted Community Marketplace";
-  const [activeIdx, setActiveIdx] = useState(0);
-  const [dir, setDir] = useState(1);
+  const chars = rest.split("");
+  const [phase, setPhase] = useState(0); // 0..1: left->right scan, >1: arc up & return to start
 
   useEffect(() => {
-    const t = setInterval(() => {
-      setActiveIdx((prev) => {
-        const next = prev + dir;
-        if (next >= rest.length - 4) { setDir(-1); return rest.length - 4; }
-        if (next <= 0) { setDir(1); return 0; }
-        return next;
-      });
-    }, 130);
-    return () => clearInterval(t);
-  }, [dir, rest.length]);
+    let rafId = 0;
+    const cycleMs = 4600;
+    const start = performance.now();
 
-  const isActive = (i: number) => i >= activeIdx && i < activeIdx + 4;
+    const tick = (now: number) => {
+      const t = ((now - start) % cycleMs) / cycleMs;
+      setPhase(t);
+      rafId = requestAnimationFrame(tick);
+    };
 
-  const progress = activeIdx / Math.max(1, rest.length - 4);
-  const curveY = Math.sin(progress * Math.PI) * 22;
+    rafId = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(rafId);
+  }, []);
+
+  const isScanning = phase <= 0.76;
+  const scanProgress = isScanning ? phase / 0.76 : 1;
+  const returnProgress = isScanning ? 0 : (phase - 0.76) / 0.24;
+
+  // 0..1 across `rest` letters during scan; arcs smoothly up & back during return
+  const activeCenter = isScanning
+    ? scanProgress * (chars.length - 1)
+    : (1 - returnProgress) * (chars.length - 1);
+
+  const lensLeftPercent = isScanning
+    ? 22 + scanProgress * 72
+    : 94 - returnProgress * 72;
+
+  const arcLiftPx = isScanning
+    ? -Math.sin(scanProgress * Math.PI) * 10
+    : -10 - Math.sin(returnProgress * Math.PI) * 46;
 
   return (
     <section className="container-shell py-10">
@@ -119,29 +138,36 @@ function GlowingBrand() {
         <div className="pointer-events-none absolute -inset-5 rounded-[26px] bg-emerald-400/25 blur-2xl dark:bg-emerald-500/25" />
         <div className="pointer-events-none absolute -inset-9 rounded-[34px] bg-emerald-300/20 blur-3xl dark:bg-emerald-400/20" />
 
-        <div className="relative overflow-hidden rounded-2xl border border-emerald-500/40 bg-gradient-to-br from-emerald-200 via-emerald-100 to-teal-200 px-4 py-10 shadow-[0_18px_50px_rgba(6,78,59,0.3)] dark:from-emerald-950/90 dark:via-slate-950 dark:to-teal-950/90 sm:px-6 sm:py-12">
+        <div className="relative overflow-visible rounded-2xl border border-emerald-500/40 bg-gradient-to-br from-emerald-200 via-emerald-100 to-teal-200 px-4 py-12 shadow-[0_18px_50px_rgba(6,78,59,0.3)] dark:from-emerald-950/90 dark:via-slate-950 dark:to-teal-950/90 sm:px-6 sm:py-14">
           <div className="relative flex items-center justify-center">
             <div className="relative inline-flex flex-wrap items-center justify-center gap-x-0.5 font-display text-lg font-extrabold tracking-tight sm:flex-nowrap sm:text-2xl md:text-3xl">
-              {/* Bechedaw.com — always green glow, bigger */}
-              <span className="inline-block whitespace-nowrap text-xl text-emerald-600 drop-shadow-[0_0_12px_rgba(16,185,129,0.95)] dark:text-emerald-400 sm:text-2xl md:text-3xl">
+              {/* Bechedaw.com — always glowing green */}
+              <span className="inline-block whitespace-nowrap text-xl text-emerald-600 drop-shadow-[0_0_14px_rgba(16,185,129,0.95)] dark:text-emerald-400 sm:text-2xl md:text-3xl">
                 {brand}
               </span>
 
-              {/* rest letters */}
-              <span className="inline-flex flex-wrap justify-center">
-                {rest.split("").map((ch, i) => {
-                  const active = isActive(i);
+              {/* rest letters — wave magnification under lens */}
+              <span className="relative inline-flex flex-wrap items-center justify-center">
+                {chars.map((ch, i) => {
+                  const dist = Math.abs(i - activeCenter);
+                  const influence = isScanning ? Math.max(0, 1 - dist / 2.2) : 0;
+                  const scale = 1 + influence * 0.42;
+                  const lift = -influence * 6;
+
                   return (
                     <span
                       key={i}
-                      className={`inline-block transition-all duration-150 ${
+                      className={`inline-block transition-colors duration-150 ${
                         ch === " "
                           ? "w-1.5 sm:w-2"
-                          : active
-                          ? "scale-[1.55] text-slate-900 dark:text-white"
+                          : influence > 0.25
+                          ? "text-slate-950 drop-shadow-[0_0_8px_rgba(255,255,255,0.75)] dark:text-white"
                           : "text-slate-700 dark:text-slate-300"
                       }`}
-                      style={{ transformOrigin: "center bottom" }}
+                      style={{
+                        transform: `translateY(${lift}px) scale(${scale})`,
+                        transformOrigin: "center bottom",
+                      }}
                     >
                       {ch}
                     </span>
@@ -149,78 +175,91 @@ function GlowingBrand() {
                 })}
               </span>
 
-              {/* Magnifying Glass — tilted lens + handle */}
+              {/* Magnifying Glass — tilted lens + collar + handle (no extra dots) */}
               <div
+                aria-hidden="true"
                 className="lens-wrap pointer-events-none absolute"
                 style={{
-                  left: `calc(${progress * 100}% + 12px)`,
-                  top: `calc(50% + ${curveY}px)`,
+                  left: `${lensLeftPercent}%`,
+                  top: `calc(50% + ${arcLiftPx}px)`,
                   transform: "translate(-50%, -50%)",
                 }}
               >
-                <div className="lens-whole">
-                  {/* lens */}
-                  <div className="lens-glass" />
-                  {/* handle — tilted bottom-right, black in light / blue in dark */}
-                  <span className="lens-handle" />
-                </div>
+                <svg
+                  viewBox="0 0 140 140"
+                  className="h-24 w-24 overflow-visible drop-shadow-[0_12px_20px_rgba(15,23,42,0.35)] sm:h-28 sm:w-28"
+                >
+                  <defs>
+                    <radialGradient id="becGlassFill" cx="35%" cy="30%" r="70%">
+                      <stop offset="0%" stopColor="#e0f2fe" stopOpacity="0.62" />
+                      <stop offset="55%" stopColor="#7dd3fc" stopOpacity="0.28" />
+                      <stop offset="100%" stopColor="#38bdf8" stopOpacity="0.14" />
+                    </radialGradient>
+                    <linearGradient id="becRimGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                      <stop offset="0%" stopColor="#cbd5e1" />
+                      <stop offset="50%" stopColor="#64748b" />
+                      <stop offset="100%" stopColor="#334155" />
+                    </linearGradient>
+                    <linearGradient id="becCollarGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                      <stop offset="0%" stopColor="#e2e8f0" />
+                      <stop offset="100%" stopColor="#64748b" />
+                    </linearGradient>
+                  </defs>
+
+                  <g transform="rotate(-8 62 62)">
+                    {/* handle + collar (bottom-right, black in light / blue in dark) */}
+                    <g transform="translate(95 95) rotate(45)">
+                      <rect
+                        x="-4"
+                        y="-7"
+                        width="14"
+                        height="14"
+                        rx="2"
+                        fill="url(#becCollarGrad)"
+                      />
+                      <rect
+                        x="9"
+                        y="-8"
+                        width="44"
+                        height="16"
+                        rx="8"
+                        className="fill-slate-950 dark:fill-blue-500"
+                      />
+                    </g>
+
+                    {/* outer rim */}
+                    <circle
+                      cx="60"
+                      cy="60"
+                      r="42"
+                      fill="url(#becGlassFill)"
+                      stroke="url(#becRimGrad)"
+                      strokeWidth="8"
+                    />
+                    {/* subtle glass highlight arc */}
+                    <path
+                      d="M 32 45 A 32 32 0 0 1 62 28"
+                      fill="none"
+                      stroke="rgba(255,255,255,0.75)"
+                      strokeWidth="4"
+                      strokeLinecap="round"
+                    />
+                  </g>
+                </svg>
               </div>
             </div>
           </div>
 
-          <style dangerouslySetInnerHTML={{
-            __html: `
-              .lens-wrap { transition: left 0.12s linear, top 0.12s linear; z-index: 30; }
-              .lens-whole {
-                position: relative;
-                width: 100px; height: 100px;
-                transform: rotate(-12deg); /* tilted like holding it */
-              }
-
-              /* clear lens — no glow, no white dot */
-              .lens-glass {
-                position: absolute; inset: 0;
-                border-radius: 9999px;
-                border: 5px solid #94a3b8;
-                background: rgba(255,255,255,0.12);
-                box-shadow: inset 0 0 0 2px rgba(255,255,255,0.45);
-                backdrop-filter: blur(0.3px);
-              }
-              .dark .lens-glass {
-                border-color: #64748b;
-                background: rgba(255,255,255,0.06);
-              }
-
-              /* handle — tilted bottom-right */
-              .lens-handle {
-                position: absolute;
-                right: -64px; bottom: -64px;
-                width: 90px; height: 16px;
-                border-radius: 9999px;
-                background: linear-gradient(135deg, #0f172a, #1e293b 60%, #000 100%); /* light mode = black */
-                box-shadow: 0 4px 10px rgba(0,0,0,0.45);
-                transform: rotate(45deg);
-                transform-origin: left center;
-              }
-              .dark .lens-handle {
-                background: linear-gradient(135deg, #3b82f6, #2563eb 60%, #1d4ed8 100%); /* dark mode = blue */
-              }
-              .lens-handle::after {
-                content: "";
-                position: absolute; right: 0; top: 0;
-                width: 18px; height: 16px;
-                border-radius: 9999px;
-                background: inherit;
-              }
-
-              /* mobile */
-              @media (max-width: 640px) {
-                .lens-whole { width: 72px; height: 72px; }
-                .lens-handle { right: -46px; bottom: -46px; width: 64px; height: 13px; }
-                .lens-handle::after { width: 14px; height: 13px; }
-              }
-            `,
-          }} />
+          <style
+            dangerouslySetInnerHTML={{
+              __html: `
+                .lens-wrap {
+                  z-index: 30;
+                  will-change: left, top, transform;
+                }
+              `,
+            }}
+          />
         </div>
       </div>
     </section>
