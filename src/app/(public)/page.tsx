@@ -87,10 +87,6 @@ function ProductMarquee({ listings, categories }: { listings: Listing[]; categor
   );
 }
 
-// ===== Glowing Brand — single line, full-box tilted rain, roaming professional lens =====
-"use client";
-
-import { useEffect, useState } from "react";
 
 // ===== Glowing Brand — tilted magnifier with handle (black in light / blue in dark) =====
 function GlowingBrand() {
