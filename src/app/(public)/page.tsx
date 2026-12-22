@@ -91,13 +91,15 @@ function ProductMarquee({ listings, categories }: { listings: Listing[]; categor
 
 // ===== Glowing Brand — tilted magnifier with handle (black in light / blue in dark) =====
 // ===== Glowing Brand — tilted magnifier with handle (black in light / blue in dark) =====
-// ===== Glowing Brand — top-right responsive magnifier + local photo path (no unverified external URL) =====
+// ===== Glowing Brand — rotating bluish border + Escrow Video Flow + top-right magnifier =====
 function GlowingBrand() {
   const brand = "Bechedaw.com";
   const rest = " Trusted Community Marketplace";
   const [step, setStep] = useState(0);
-  const [imgFailed, setImgFailed] = useState(false);
+  const [scene, setScene] = useState(0); // 0..5 completed flow, 6..7 cancel & refund
+  const [modeOverride, setModeOverride] = useState<"auto" | "completed" | "refund">("auto");
 
+  // Magnifier timeline
   const scanSteps = 92;
   const returnSteps = 26;
   const totalSteps = scanSteps + returnSteps;
@@ -108,6 +110,21 @@ function GlowingBrand() {
     }, 95);
     return () => clearInterval(t);
   }, [totalSteps]);
+
+  // Escrow story timeline (~1.8s per beat)
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setScene((prev) => (prev + 1) % 8);
+    }, 1850);
+    return () => clearInterval(timer);
+  }, []);
+
+  const activeScene =
+    modeOverride === "completed"
+      ? scene % 6
+      : modeOverride === "refund"
+        ? 6 + (scene % 2)
+        : scene;
 
   const isScanning = step < scanSteps;
   const scanProgress = isScanning ? step / (scanSteps - 1) : 1;
@@ -121,6 +138,38 @@ function GlowingBrand() {
     ? 0
     : -Math.sin(returnProgress * Math.PI) * 14;
 
+  // Derived active states for the 3 nodes & floating pills
+  const sellerGlow =
+    activeScene === 0 || activeScene === 4 || activeScene === 7;
+  const adminGlow =
+    activeScene === 1 || activeScene === 3 || activeScene === 6;
+  const buyerGlow =
+    activeScene === 2 || activeScene === 4;
+
+  const showProductAtMarket = activeScene >= 1 && activeScene <= 3;
+  const showChoose = activeScene === 2;
+  const showMoneyToAdmin = activeScene === 3;
+  const showProductToBuyer = activeScene === 4;
+  const showPayoutToSeller = activeScene === 5;
+  const showCancelRefund = activeScene === 6 || activeScene === 7;
+
+  const statusLabel =
+    activeScene === 0
+      ? "Seller listing item..."
+      : activeScene === 1
+        ? "Product listed on Bechedaw.com"
+        : activeScene === 2
+          ? "Buyer choosing product..."
+          : activeScene === 3
+            ? "Money held by Admin (Escrow)"
+            : activeScene === 4
+              ? "Product delivered to Buyer"
+              : activeScene === 5
+                ? "Money released to Seller"
+                : activeScene === 6
+                  ? "Order cancelled — Admin initiating refund"
+                  : "Refund Money sent back";
+
   return (
     <section className="container-shell py-6 sm:py-10">
       {/* Outer rotating bluish sparking border — kept unchanged */}
@@ -130,43 +179,22 @@ function GlowingBrand() {
           className="bec-border-spinner pointer-events-none absolute -inset-[120%]"
         />
 
-        {/* Main photo box */}
-        <div className="relative h-[220px] w-full overflow-hidden rounded-[14px] bg-slate-950 sm:h-[340px] md:h-[420px]">
-          {!imgFailed ? (
-            <img
-              src="/images/bechedaw-trust-banner.jpeg"
-              alt="Bechedaw.com Admin Protected Marketplace — Buyer, Admin, Seller"
-              onError={() => setImgFailed(true)}
-              className="h-full w-full object-cover object-center"
-            />
-          ) : (
-            <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-slate-950 via-emerald-950/70 to-slate-900 px-4">
-              <div className="grid w-full max-w-3xl grid-cols-3 items-center gap-2 sm:gap-4">
-                <div className="rounded-xl border border-slate-700/80 bg-slate-900/80 p-3 text-center text-slate-200">
-                  <div className="text-xs font-bold text-sky-300 sm:text-sm">Buyer</div>
-                  <div className="mt-1 text-[10px] text-slate-400 sm:text-xs">Safe Purchase</div>
-                </div>
-                <div className="rounded-xl border border-emerald-400/70 bg-emerald-950/70 p-3 text-center text-white shadow-lg">
-                  <div className="text-xs font-extrabold text-emerald-300 sm:text-base">Admin</div>
-                  <div className="mt-1 text-[10px] text-emerald-100 sm:text-xs">Escrow & Verification</div>
-                </div>
-                <div className="rounded-xl border border-slate-700/80 bg-slate-900/80 p-3 text-center text-slate-200">
-                  <div className="text-xs font-bold text-amber-300 sm:text-sm">Seller</div>
-                  <div className="mt-1 text-[10px] text-slate-400 sm:text-xs">Second-Hand Resale</div>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* Subtle top-right scrim so the floating magnifier box reads crisply */}
+        {/* Main stage */}
+        <div className="relative min-h-[300px] w-full overflow-hidden rounded-[14px] bg-gradient-to-br from-slate-950 via-[#071826] to-slate-950 px-3 pb-4 pt-14 sm:min-h-[380px] sm:px-6 sm:pb-6 sm:pt-16">
+          {/* Subtle animated grid & ambient glows */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 bg-gradient-to-bl from-slate-950/60 via-transparent to-transparent"
+            className="pointer-events-none absolute inset-0 opacity-30"
+            style={{
+              backgroundImage:
+                "radial-gradient(circle at 50% 45%, rgba(16,185,129,0.18), transparent 55%), linear-gradient(to right, rgba(148,163,184,0.08) 1px, transparent 1px), linear-gradient(to bottom, rgba(148,163,184,0.08) 1px, transparent 1px)",
+              backgroundSize: "100% 100%, 28px 28px, 28px 28px",
+            }}
           />
 
-          {/* Compact magnifying-glass animation pinned to TOP-RIGHT of the photo */}
-          <div className="absolute right-2.5 top-2.5 z-20 max-w-[calc(100%-1.25rem)] sm:right-5 sm:top-5 sm:max-w-[82%]">
-            <div className="relative rounded-xl border border-emerald-300/60 bg-slate-50/92 px-2 py-1.5 shadow-xl backdrop-blur-md dark:border-emerald-500/40 dark:bg-slate-950/90 sm:px-4 sm:py-2.5">
+          {/* Compact magnifying-glass animation pinned to TOP-RIGHT */}
+          <div className="absolute right-2.5 top-2.5 z-30 max-w-[calc(100%-1.25rem)] sm:right-5 sm:top-4 sm:max-w-[78%]">
+            <div className="relative rounded-xl border border-emerald-300/60 bg-slate-50/95 px-2 py-1.5 shadow-xl backdrop-blur-md dark:border-emerald-500/40 dark:bg-slate-950/92 sm:px-4 sm:py-2">
               <div className="relative inline-block whitespace-nowrap font-display text-[9px] font-extrabold tracking-tight sm:text-sm md:text-base">
                 <div className="select-none">
                   <span className="bec-brand-pulse text-emerald-600 dark:text-emerald-400">
@@ -273,6 +301,257 @@ function GlowingBrand() {
             </div>
           </div>
 
+          {/* Top-left live status + scenario switcher */}
+          <div className="relative z-20 mb-4 flex flex-wrap items-center justify-between gap-2 pr-0 sm:pr-56">
+            <div className="inline-flex items-center gap-2 rounded-full border border-emerald-400/35 bg-slate-900/80 px-3 py-1 text-[11px] font-medium text-emerald-200 sm:text-xs">
+              <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
+              <span>{statusLabel}</span>
+            </div>
+
+            <div className="inline-flex rounded-lg border border-slate-700/80 bg-slate-900/80 p-0.5 text-[10px] sm:text-[11px]">
+              {(["auto", "completed", "refund"] as const).map((mode) => (
+                <button
+                  key={mode}
+                  type="button"
+                  onClick={() => setModeOverride(mode)}
+                  className={`rounded-md px-2 py-1 font-semibold capitalize transition ${
+                    modeOverride === mode
+                      ? "bg-emerald-500/25 text-emerald-200"
+                      : "text-slate-400 hover:text-slate-200"
+                  }`}
+                >
+                  {mode}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Video-style 3-node escrow stage */}
+          <div className="relative z-10 mx-auto grid max-w-5xl grid-cols-3 items-center gap-2 sm:gap-6">
+            {/* 1) SELLER (Left) */}
+            <div
+              className={`relative flex flex-col items-center rounded-2xl border p-3 text-center transition-all duration-300 sm:p-4 ${
+                sellerGlow
+                  ? "border-amber-300 bg-amber-950/45 shadow-[0_0_28px_rgba(251,191,36,0.45)] scale-[1.03]"
+                  : "border-slate-700/80 bg-slate-900/75"
+              }`}
+            >
+              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-amber-500/20 text-lg font-extrabold text-amber-300 sm:h-14 sm:w-14 sm:text-2xl">
+                S
+              </div>
+              <div className="mt-2 text-xs font-extrabold text-white sm:text-base">
+                Seller
+              </div>
+              <div className="text-[10px] text-slate-300 sm:text-xs">
+                2nd-Hand Item
+              </div>
+              {activeScene === 0 && (
+                <span className="mt-2 rounded-full bg-amber-400/20 px-2 py-0.5 text-[10px] font-bold text-amber-200">
+                  Product Ready
+                </span>
+              )}
+              {showPayoutToSeller && (
+                <span className="mt-2 rounded-full bg-emerald-400/25 px-2 py-0.5 text-[10px] font-bold text-emerald-200">
+                  Money Received
+                </span>
+              )}
+            </div>
+
+            {/* 2) ADMIN / MARKETPLACE (Center) */}
+            <div className="relative flex flex-col items-center">
+              <div
+                className={`relative flex w-full flex-col items-center rounded-2xl border p-3 text-center transition-all duration-300 sm:p-5 ${
+                  showCancelRefund
+                    ? "border-rose-400 bg-rose-950/45 shadow-[0_0_30px_rgba(251,113,133,0.45)]"
+                    : adminGlow
+                      ? "border-emerald-300 bg-emerald-950/55 shadow-[0_0_34px_rgba(16,185,129,0.55)] scale-[1.04]"
+                      : "border-sky-500/40 bg-slate-900/85"
+                }`}
+              >
+                <div className="rounded-full border border-emerald-400/40 bg-emerald-500/15 px-2.5 py-0.5 text-[9px] font-extrabold tracking-wide text-emerald-300 sm:text-[11px]">
+                  {brand}
+                </div>
+                <div className="mt-2 flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-500/20 text-lg font-black text-emerald-300 sm:h-16 sm:w-16 sm:text-2xl">
+                  A
+                </div>
+                <div className="mt-2 text-xs font-extrabold text-white sm:text-base">
+                  Admin Escrow
+                </div>
+                <div className="text-[10px] text-slate-300 sm:text-xs">
+                  Verify & Hold
+                </div>
+
+                {/* Floating Market Product Pill */}
+                <div
+                  className={`mt-2.5 inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[10px] font-bold transition-all duration-300 sm:text-xs ${
+                    showProductAtMarket
+                      ? "border-sky-300/70 bg-sky-500/20 text-sky-100 opacity-100"
+                      : "border-slate-700 bg-slate-800/70 text-slate-400 opacity-75"
+                  }`}
+                >
+                  <span>Product</span>
+                  {showChoose && (
+                    <span className="rounded bg-amber-400/30 px-1.5 py-0.5 text-[9px] text-amber-100">
+                      Choose
+                    </span>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {/* 3) BUYER (Right) */}
+            <div
+              className={`relative flex flex-col items-center rounded-2xl border p-3 text-center transition-all duration-300 sm:p-4 ${
+                buyerGlow
+                  ? "border-sky-300 bg-sky-950/45 shadow-[0_0_28px_rgba(56,189,248,0.45)] scale-[1.03]"
+                  : "border-slate-700/80 bg-slate-900/75"
+              }`}
+            >
+              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-sky-500/20 text-lg font-extrabold text-sky-300 sm:h-14 sm:w-14 sm:text-2xl">
+                B
+              </div>
+              <div className="mt-2 text-xs font-extrabold text-white sm:text-base">
+                Buyer
+              </div>
+              <div className="text-[10px] text-slate-300 sm:text-xs">
+                Safe Checkout
+              </div>
+              {showProductToBuyer && (
+                <span className="mt-2 rounded-full bg-sky-400/25 px-2 py-0.5 text-[10px] font-bold text-sky-200">
+                  Product Delivered
+                </span>
+              )}
+            </div>
+          </div>
+
+          {/* Dotted SVG flow paths + moving Money / Product / Refund pills */}
+          <div className="relative z-20 mx-auto mt-4 max-w-5xl">
+            <svg
+              viewBox="0 0 900 110"
+              className="h-20 w-full overflow-visible sm:h-24"
+            >
+              <defs>
+                <marker
+                  id="arrowEmerald"
+                  viewBox="0 0 10 10"
+                  refX="7"
+                  refY="5"
+                  markerWidth="6"
+                  markerHeight="6"
+                  orient="auto-start-reverse"
+                >
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#34d399" />
+                </marker>
+                <marker
+                  id="arrowSky"
+                  viewBox="0 0 10 10"
+                  refX="7"
+                  refY="5"
+                  markerWidth="6"
+                  markerHeight="6"
+                  orient="auto-start-reverse"
+                >
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#38bdf8" />
+                </marker>
+                <marker
+                  id="arrowRose"
+                  viewBox="0 0 10 10"
+                  refX="7"
+                  refY="5"
+                  markerWidth="6"
+                  markerHeight="6"
+                  orient="auto-start-reverse"
+                >
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#fb7185" />
+                </marker>
+              </defs>
+
+              {/* Top dotted arc: Seller -> Admin (Product) */}
+              <path
+                d="M 120 26 Q 280 -10 430 26"
+                fill="none"
+                stroke={activeScene <= 1 ? "#fbbf24" : "rgba(148,163,184,0.35)"}
+                strokeWidth="3"
+                strokeDasharray="7 7"
+                markerEnd="url(#arrowEmerald)"
+                className="bec-dash-flow"
+              />
+
+              {/* Top dotted arc: Admin -> Buyer (Product delivery) */}
+              <path
+                d="M 470 26 Q 630 -10 780 26"
+                fill="none"
+                stroke={showProductToBuyer ? "#38bdf8" : "rgba(148,163,184,0.35)"}
+                strokeWidth="3"
+                strokeDasharray="7 7"
+                markerEnd="url(#arrowSky)"
+                className="bec-dash-flow"
+              />
+
+              {/* Bottom dotted arc: Buyer -> Admin (Money escrow) */}
+              <path
+                d="M 780 58 Q 630 102 475 58"
+                fill="none"
+                stroke={showMoneyToAdmin || showChoose ? "#34d399" : "rgba(148,163,184,0.35)"}
+                strokeWidth="3"
+                strokeDasharray="7 7"
+                markerEnd="url(#arrowEmerald)"
+                className="bec-dash-flow"
+              />
+
+              {/* Bottom dotted arc: Admin -> Seller (Payout OR Refund) */}
+              <path
+                d="M 425 58 Q 275 102 120 58"
+                fill="none"
+                stroke={
+                  showCancelRefund
+                    ? "#fb7185"
+                    : showPayoutToSeller
+                      ? "#34d399"
+                      : "rgba(148,163,184,0.35)"
+                }
+                strokeWidth="3.5"
+                strokeDasharray="7 7"
+                markerEnd={showCancelRefund ? "url(#arrowRose)" : "url(#arrowEmerald)"}
+                className="bec-dash-flow"
+              />
+            </svg>
+
+            {/* Floating contextual pills */}
+            <div className="pointer-events-none -mt-12 flex flex-wrap items-center justify-center gap-2 sm:-mt-14 sm:gap-3">
+              {activeScene === 0 && (
+                <span className="rounded-full border border-amber-300/70 bg-amber-950/90 px-3 py-1 text-[11px] font-bold text-amber-200 shadow-lg">
+                  ••• Product → Market
+                </span>
+              )}
+              {showChoose && (
+                <span className="rounded-full border border-sky-300/70 bg-sky-950/90 px-3 py-1 text-[11px] font-bold text-sky-200 shadow-lg">
+                  Buyer: Choose Product
+                </span>
+              )}
+              {showMoneyToAdmin && (
+                <span className="rounded-full border border-emerald-300/70 bg-emerald-950/90 px-3 py-1 text-[11px] font-bold text-emerald-200 shadow-lg">
+                  ••• Money → Admin
+                </span>
+              )}
+              {showProductToBuyer && (
+                <span className="rounded-full border border-sky-300/70 bg-sky-950/90 px-3 py-1 text-[11px] font-bold text-sky-200 shadow-lg">
+                  ••• Product → Buyer
+                </span>
+              )}
+              {showPayoutToSeller && (
+                <span className="rounded-full border border-emerald-300/70 bg-emerald-950/90 px-3 py-1 text-[11px] font-bold text-emerald-200 shadow-lg">
+                  ••• Money → Seller
+                </span>
+              )}
+              {showCancelRefund && (
+                <span className="rounded-full border border-rose-300/80 bg-rose-950/90 px-3 py-1 text-[11px] font-bold text-rose-200 shadow-lg">
+                  Cancelled ••• Refund Money → Seller/Buyer
+                </span>
+              )}
+            </div>
+          </div>
+
           <style
             dangerouslySetInnerHTML={{
               __html: `
@@ -290,6 +569,12 @@ function GlowingBrand() {
                 }
                 .bec-brand-pulse {
                   animation: becBrandPulse 2.2s ease-in-out infinite;
+                }
+                @keyframes becDashFlow {
+                  to { stroke-dashoffset: -56; }
+                }
+                .bec-dash-flow {
+                  animation: becDashFlow 1.4s linear infinite;
                 }
                 .lens-wrap {
                   transition: left 0.095s linear, top 0.095s linear;
