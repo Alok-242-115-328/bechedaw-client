@@ -6,16 +6,14 @@ import toast from "react-hot-toast";
 
 const DOTS = [
   { angle: 0, color: "#10b981", opacity: 1 },
-  { angle: 45, color: "#06b6d4", opacity: 0.9 },
-  { angle: 90, color: "#38bdf8", opacity: 0.8 },
-  { angle: 135, color: "#0ea5e9", opacity: 0.7 },
-  { angle: 180, color: "#10b981", opacity: 0.6 },
-  { angle: 225, color: "#22d3ee", opacity: 0.5 },
-  { angle: 270, color: "#0284c7", opacity: 0.4 },
-  { angle: 315, color: "#34d399", opacity: 0.3 },
+  { angle: 60, color: "#06b6d4", opacity: 0.9 },
+  { angle: 120, color: "#38bdf8", opacity: 0.8 },
+  { angle: 180, color: "#0ea5e9", opacity: 0.7 },
+  { angle: 240, color: "#22d3ee", opacity: 0.55 },
+  { angle: 300, color: "#34d399", opacity: 0.4 },
 ];
 
-function DotSpinner() {
+function SixDotSpinner() {
   return (
     <div className="flex items-center justify-center py-14" aria-label="Loading">
       <div className="relative h-12 w-12 animate-spin [animation-duration:1.4s]">
@@ -23,7 +21,7 @@ function DotSpinner() {
           <span
             key={d.angle}
             style={{
-              transform: `rotate(${d.angle}deg) translateY(-18px)`,
+              transform: `rotate(${d.angle}deg) translateY(-17px)`,
               backgroundColor: d.color,
               opacity: d.opacity,
             }}
@@ -82,7 +80,7 @@ export default function AdminSellerAppsPage() {
   return (
     <DashboardShell role="admin" title="Seller Applications">
       {loading ? (
-        <DotSpinner />
+        <SixDotSpinner />
       ) : (
         <div className="space-y-4">
           {apps.map((a) => (
