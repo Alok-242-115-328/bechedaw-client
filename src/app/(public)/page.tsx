@@ -91,20 +91,21 @@ function ProductMarquee({ listings, categories }: { listings: Listing[]; categor
 
 // ===== Glowing Brand — tilted magnifier with handle (black in light / blue in dark) =====
 // ===== Glowing Brand — tilted magnifier with handle (black in light / blue in dark) =====
-// ===== Glowing Brand — true clip-path magnifying glass (black handle in light / blue in dark) =====
+// ===== Glowing Brand — slow, clear clip-path lens + diagonal moving background + responsive inner box =====
 function GlowingBrand() {
   const brand = "Bechedaw.com";
   const rest = " Trusted Community Marketplace";
   const [step, setStep] = useState(0);
 
-  const scanSteps = 60;
-  const returnSteps = 22;
+  // Slower, smoother scanning so each magnified letter is clearly visible
+  const scanSteps = 90;
+  const returnSteps = 26;
   const totalSteps = scanSteps + returnSteps;
 
   useEffect(() => {
     const t = setInterval(() => {
       setStep((prev) => (prev + 1) % totalSteps);
-    }, 65);
+    }, 105);
     return () => clearInterval(t);
   }, [totalSteps]);
 
@@ -112,132 +113,143 @@ function GlowingBrand() {
   const scanProgress = isScanning ? step / (scanSteps - 1) : 1;
   const returnProgress = isScanning ? 0 : (step - scanSteps) / (returnSteps - 1);
 
-  // Starts at 0% (right on "B" of Bechedaw.com) and goes all the way to 100%
+  // Smoothly travels from 0% (B of Bechedaw.com) to 100% (end of Marketplace)
   const lensLeftPercent = isScanning
     ? scanProgress * 100
     : (1 - returnProgress) * 100;
 
-  // Stays on the text line while scanning; arcs smoothly upward inside the board on return
+  // Stays centered on the text while scanning; arcs smoothly upward inside the board on return
   const arcLiftPx = isScanning
     ? 0
-    : -Math.sin(returnProgress * Math.PI) * 44;
-
-  // Only show the zoomed layer inside the glass while scanning across the text
-  const showZoom = isScanning;
+    : -Math.sin(returnProgress * Math.PI) * 32;
 
   return (
-    <section className="container-shell py-10">
+    <section className="container-shell py-8 sm:py-10">
       <div className="relative">
         {/* outer green glow */}
-        <div className="pointer-events-none absolute -inset-5 rounded-[26px] bg-emerald-400/25 blur-2xl dark:bg-emerald-500/25" />
-        <div className="pointer-events-none absolute -inset-9 rounded-[34px] bg-emerald-300/20 blur-3xl dark:bg-emerald-400/20" />
+        <div className="pointer-events-none absolute -inset-4 rounded-[26px] bg-emerald-500/20 blur-2xl dark:bg-emerald-500/25 sm:-inset-5" />
 
-        <div className="relative overflow-hidden rounded-2xl border border-emerald-500/40 bg-gradient-to-br from-emerald-200 via-emerald-100 to-teal-200 px-4 py-16 shadow-[0_18px_50px_rgba(6,78,59,0.3)] dark:from-emerald-950/90 dark:via-slate-950 dark:to-teal-950/90 sm:px-8 sm:py-20">
-          <div className="relative flex items-center justify-center">
-            <div className="relative inline-block whitespace-nowrap font-display text-lg font-extrabold tracking-tight sm:text-2xl md:text-3xl">
-              {/* 1) Base text — completely static, never scales from underneath */}
-              <div className="select-none">
-                <span className="bec-brand-pulse text-xl text-emerald-600 dark:text-emerald-400 sm:text-2xl md:text-3xl">
-                  {brand}
-                </span>
-                <span className="text-slate-700 dark:text-slate-300">
-                  {rest}
-                </span>
-              </div>
+        {/* Outer board with diagonal moving background (bottom-left -> top-right) */}
+        <div className="relative overflow-hidden rounded-2xl border border-emerald-500/40 bg-slate-900 px-3 py-10 shadow-[0_18px_50px_rgba(6,78,59,0.28)] sm:px-8 sm:py-16">
+          {/* Animated diagonal moving layer */}
+          <div
+            aria-hidden="true"
+            className="bec-diagonal-bg pointer-events-none absolute inset-0"
+          />
+          {/* Subtle diagonal sweeping light streaks */}
+          <div
+            aria-hidden="true"
+            className="bec-sweep-streak pointer-events-none absolute -inset-1/2"
+          />
 
-              {/* 2) Magnified layer — ONLY visible strictly inside the round glass lens */}
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-0 select-none transition-opacity duration-150"
-                style={{
-                  opacity: showZoom ? 1 : 0,
-                  clipPath: `circle(44px at ${lensLeftPercent}% 50%)`,
-                }}
-              >
-                <div
-                  className="whitespace-nowrap"
-                  style={{
-                    transform: "scale(1.42)",
-                    transformOrigin: `${lensLeftPercent}% 50%`,
-                  }}
-                >
-                  <span className="bec-brand-pulse text-xl text-emerald-500 dark:text-emerald-300 sm:text-2xl md:text-3xl">
+          <div className="relative z-10 flex items-center justify-center">
+            {/* Inner protective box so moving background never reduces text readability */}
+            <div className="relative rounded-xl border border-emerald-300/60 bg-slate-50/92 px-3 py-3 shadow-lg backdrop-blur-md dark:border-emerald-500/35 dark:bg-slate-950/88 sm:rounded-2xl sm:px-7 sm:py-5">
+              <div className="relative inline-block whitespace-nowrap font-display text-[13px] font-extrabold tracking-tight sm:text-xl md:text-2xl lg:text-3xl">
+                {/* 1) Base text — completely static, never scales from underneath */}
+                <div className="select-none">
+                  <span className="bec-brand-pulse text-emerald-600 dark:text-emerald-400">
                     {brand}
                   </span>
-                  <span className="text-slate-950 dark:text-white">
+                  <span className="text-slate-800 dark:text-slate-200">
                     {rest}
                   </span>
                 </div>
-              </div>
 
-              {/* 3) Magnifying Glass — tilted lens + collar + handle */}
-              <div
-                aria-hidden="true"
-                className="lens-wrap pointer-events-none absolute"
-                style={{
-                  left: `${lensLeftPercent}%`,
-                  top: `calc(50% + ${arcLiftPx}px)`,
-                  transform: "translate(-50%, -50%)",
-                }}
-              >
-                <svg
-                  viewBox="0 0 140 140"
-                  className="h-28 w-28 overflow-visible drop-shadow-[0_14px_22px_rgba(15,23,42,0.38)] sm:h-36 sm:w-36 md:h-40 md:w-40"
+                {/* 2) Magnified layer — ONLY visible strictly inside the round glass lens */}
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 select-none transition-opacity duration-200"
+                  style={{
+                    opacity: isScanning ? 1 : 0,
+                    clipPath: `circle(clamp(24px, 5vw, 44px) at ${lensLeftPercent}% 50%)`,
+                  }}
                 >
-                  <defs>
-                    <radialGradient id="becGlassFill" cx="35%" cy="30%" r="70%">
-                      <stop offset="0%" stopColor="#e0f2fe" stopOpacity="0.45" />
-                      <stop offset="55%" stopColor="#7dd3fc" stopOpacity="0.18" />
-                      <stop offset="100%" stopColor="#38bdf8" stopOpacity="0.08" />
-                    </radialGradient>
-                    <linearGradient id="becRimGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                      <stop offset="0%" stopColor="#cbd5e1" />
-                      <stop offset="50%" stopColor="#64748b" />
-                      <stop offset="100%" stopColor="#334155" />
-                    </linearGradient>
-                    <linearGradient id="becCollarGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                      <stop offset="0%" stopColor="#e2e8f0" />
-                      <stop offset="100%" stopColor="#64748b" />
-                    </linearGradient>
-                  </defs>
+                  <div
+                    className="whitespace-nowrap"
+                    style={{
+                      transform: "scale(1.42)",
+                      transformOrigin: `${lensLeftPercent}% 50%`,
+                    }}
+                  >
+                    <span className="bec-brand-pulse text-emerald-500 dark:text-emerald-300">
+                      {brand}
+                    </span>
+                    <span className="text-slate-950 dark:text-white">
+                      {rest}
+                    </span>
+                  </div>
+                </div>
 
-                  <g transform="rotate(-8 62 62)">
-                    <g transform="translate(95 95) rotate(45)">
-                      <rect
-                        x="-4"
-                        y="-7"
-                        width="14"
-                        height="14"
-                        rx="2"
-                        fill="url(#becCollarGrad)"
+                {/* 3) Magnifying Glass — tilted lens + collar + handle (responsive) */}
+                <div
+                  aria-hidden="true"
+                  className="lens-wrap pointer-events-none absolute"
+                  style={{
+                    left: `${lensLeftPercent}%`,
+                    top: `calc(50% + ${arcLiftPx}px)`,
+                    transform: "translate(-50%, -50%)",
+                  }}
+                >
+                  <svg
+                    viewBox="0 0 140 140"
+                    className="h-20 w-20 overflow-visible drop-shadow-[0_12px_20px_rgba(15,23,42,0.4)] sm:h-28 sm:w-28 md:h-36 md:w-36"
+                  >
+                    <defs>
+                      <radialGradient id="becGlassFill" cx="35%" cy="30%" r="70%">
+                        <stop offset="0%" stopColor="#e0f2fe" stopOpacity="0.48" />
+                        <stop offset="55%" stopColor="#7dd3fc" stopOpacity="0.18" />
+                        <stop offset="100%" stopColor="#38bdf8" stopOpacity="0.08" />
+                      </radialGradient>
+                      <linearGradient id="becRimGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                        <stop offset="0%" stopColor="#cbd5e1" />
+                        <stop offset="50%" stopColor="#64748b" />
+                        <stop offset="100%" stopColor="#334155" />
+                      </linearGradient>
+                      <linearGradient id="becCollarGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                        <stop offset="0%" stopColor="#e2e8f0" />
+                        <stop offset="100%" stopColor="#64748b" />
+                      </linearGradient>
+                    </defs>
+
+                    <g transform="rotate(-8 62 62)">
+                      <g transform="translate(95 95) rotate(45)">
+                        <rect
+                          x="-4"
+                          y="-7"
+                          width="14"
+                          height="14"
+                          rx="2"
+                          fill="url(#becCollarGrad)"
+                        />
+                        <rect
+                          x="9"
+                          y="-8"
+                          width="44"
+                          height="16"
+                          rx="8"
+                          className="fill-slate-950 dark:fill-blue-500"
+                        />
+                      </g>
+
+                      <circle
+                        cx="60"
+                        cy="60"
+                        r="42"
+                        fill="url(#becGlassFill)"
+                        stroke="url(#becRimGrad)"
+                        strokeWidth="8"
                       />
-                      <rect
-                        x="9"
-                        y="-8"
-                        width="44"
-                        height="16"
-                        rx="8"
-                        className="fill-slate-950 dark:fill-blue-500"
+                      <path
+                        d="M 32 45 A 32 32 0 0 1 62 28"
+                        fill="none"
+                        stroke="rgba(255,255,255,0.75)"
+                        strokeWidth="4"
+                        strokeLinecap="round"
                       />
                     </g>
-
-                    <circle
-                      cx="60"
-                      cy="60"
-                      r="42"
-                      fill="url(#becGlassFill)"
-                      stroke="url(#becRimGrad)"
-                      strokeWidth="8"
-                    />
-                    <path
-                      d="M 32 45 A 32 32 0 0 1 62 28"
-                      fill="none"
-                      stroke="rgba(255,255,255,0.72)"
-                      strokeWidth="4"
-                      strokeLinecap="round"
-                    />
-                  </g>
-                </svg>
+                  </svg>
+                </div>
               </div>
             </div>
           </div>
@@ -245,19 +257,64 @@ function GlowingBrand() {
           <style
             dangerouslySetInnerHTML={{
               __html: `
+                @keyframes becDiagonalFlow {
+                  0% {
+                    background-position: 0% 100%;
+                  }
+                  100% {
+                    background-position: 100% 0%;
+                  }
+                }
+                .bec-diagonal-bg {
+                  background: linear-gradient(
+                    45deg,
+                    #064e3b 0%,
+                    #0f766e 20%,
+                    #10b981 35%,
+                    #0f172a 55%,
+                    #0284c7 75%,
+                    #065f46 90%,
+                    #064e3b 100%
+                  );
+                  background-size: 300% 300%;
+                  animation: becDiagonalFlow 5.5s linear infinite;
+                  opacity: 0.92;
+                }
+
+                @keyframes becSweep {
+                  0% {
+                    transform: translate(-45%, 45%) rotate(-45deg);
+                  }
+                  100% {
+                    transform: translate(45%, -45%) rotate(-45deg);
+                  }
+                }
+                .bec-sweep-streak {
+                  background: linear-gradient(
+                    to top,
+                    transparent 0%,
+                    rgba(52, 211, 153, 0.28) 46%,
+                    rgba(255, 255, 255, 0.35) 50%,
+                    rgba(56, 189, 248, 0.25) 54%,
+                    transparent 100%
+                  );
+                  animation: becSweep 3.2s linear infinite;
+                }
+
                 @keyframes becBrandPulse {
                   0%, 100% {
-                    filter: drop-shadow(0 0 10px rgba(16, 185, 129, 0.78));
+                    filter: drop-shadow(0 0 8px rgba(16, 185, 129, 0.72));
                   }
                   50% {
-                    filter: drop-shadow(0 0 22px rgba(16, 185, 129, 1));
+                    filter: drop-shadow(0 0 18px rgba(16, 185, 129, 1));
                   }
                 }
                 .bec-brand-pulse {
                   animation: becBrandPulse 2.2s ease-in-out infinite;
                 }
+
                 .lens-wrap {
-                  transition: left 0.065s linear, top 0.065s linear;
+                  transition: left 0.105s linear, top 0.105s linear;
                   z-index: 30;
                 }
               `,
