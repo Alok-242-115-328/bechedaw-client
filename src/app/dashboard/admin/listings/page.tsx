@@ -24,7 +24,7 @@ function OrdersOrbitalLoader() {
     >
       <div
         className="relative h-12 w-12 animate-spin"
-        style={{ animationDuration: "4s" }}
+        style={{ animationDuration: "1.4s" }}
       >
         {dots.map((dot, idx) => (
           <span
@@ -53,21 +53,31 @@ export default function AdminListingsPage() {
   const [items, setItems] = useState<any[]>([]);
   const [loadingListings, setLoadingListings] = useState<boolean>(true);
 
-  const load = () =>
+  const load = (isMounted = true) =>
     apiGet<{ data: any[] }>("/api/listings/admin/all")
-      .then((r) => setItems(Array.isArray(r?.data) ? r.data : []))
+      .then((r) => {
+        if (isMounted) {
+          setItems(Array.isArray(r?.data) ? r.data : []);
+        }
+      })
       .catch(() => {})
-      .finally(() => setLoadingListings(false));
+      .finally(() => {
+        if (isMounted) setLoadingListings(false);
+      });
 
   useEffect(() => {
-    load();
+    let active = true;
+    load(active);
+    return () => {
+      active = false;
+    };
   }, []);
 
   const review = async (id: string, status: "approved" | "rejected") => {
     try {
       await apiPatch(`/api/listings/${id}/review`, { status });
       toast.success(`Listing ${status}`);
-      load();
+      load(true);
     } catch (e: any) {
       toast.error(e.message);
     }
@@ -78,13 +88,14 @@ export default function AdminListingsPage() {
     try {
       await apiDelete(`/api/listings/${id}`);
       toast.success("Deleted");
-      load();
+      load(true);
     } catch (e: any) {
       toast.error(e.message);
     }
   };
 
-  const bgPhoto = items.map(getListingPhoto).find(Boolean) || "/banner-stack.png";
+  const bgPhoto =
+    items.map(getListingPhoto).find(Boolean) || "/banner-stack.png";
 
   return (
     <DashboardShell role="admin" title="Listings Moderation">
@@ -191,7 +202,10 @@ export default function AdminListingsPage() {
                   })}
                   {!items.length && (
                     <tr>
-                      <td className="p-6 text-slate-500 dark:text-slate-400" colSpan={6}>
+                      <td
+                        className="p-6 text-slate-500 dark:text-slate-400"
+                        colSpan={6}
+                      >
                         No listings found.
                       </td>
                     </tr>
