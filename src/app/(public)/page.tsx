@@ -91,7 +91,7 @@ function ProductMarquee({ listings, categories }: { listings: Listing[]; categor
 
 // ===== Glowing Brand — tilted magnifier with handle (black in light / blue in dark) =====
 // ===== Glowing Brand — tilted magnifier with handle (black in light / blue in dark) =====
-// ===== Glowing Brand — top-right responsive magnifier + safe fallback (no unverified external URL) =====
+// ===== Glowing Brand — top-right responsive magnifier + local photo path (no unverified external URL) =====
 function GlowingBrand() {
   const brand = "Bechedaw.com";
   const rest = " Trusted Community Marketplace";
