@@ -5,30 +5,49 @@ import { apiGet, apiPatch } from "@/lib/api";
 import toast from "react-hot-toast";
 
 const DOTS = [
-  { angle: 0, color: "#10b981", delay: "0s" },
-  { angle: 45, color: "#06b6d4", delay: "0.12s" },
-  { angle: 90, color: "#38bdf8", delay: "0.24s" },
-  { angle: 135, color: "#0ea5e9", delay: "0.36s" },
-  { angle: 180, color: "#10b981", delay: "0.48s" },
-  { angle: 225, color: "#22d3ee", delay: "0.6s" },
-  { angle: 270, color: "#0284c7", delay: "0.72s" },
-  { angle: 315, color: "#34d399", delay: "0.84s" },
+  { angle: 0, color: "#10b981", opacity: 1 },
+  { angle: 45, color: "#06b6d4", opacity: 0.9 },
+  { angle: 90, color: "#38bdf8", opacity: 0.8 },
+  { angle: 135, color: "#0ea5e9", opacity: 0.7 },
+  { angle: 180, color: "#10b981", opacity: 0.6 },
+  { angle: 225, color: "#22d3ee", opacity: 0.5 },
+  { angle: 270, color: "#0284c7", opacity: 0.4 },
+  { angle: 315, color: "#34d399", opacity: 0.3 },
 ];
+
+function DotSpinner() {
+  return (
+    <div className="flex items-center justify-center py-14" aria-label="Loading">
+      <div className="relative h-12 w-12 animate-spin [animation-duration:1.4s]">
+        {DOTS.map((d) => (
+          <span
+            key={d.angle}
+            style={{
+              transform: `rotate(${d.angle}deg) translateY(-18px)`,
+              backgroundColor: d.color,
+              opacity: d.opacity,
+            }}
+            className="absolute left-1/2 top-1/2 -ml-1.5 -mt-1.5 h-2.5 w-2.5 rounded-full"
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
 
 export default function AdminSellerAppsPage() {
   const [apps, setApps] = useState<any[]>([]);
   const [selected, setSelected] = useState<any>(null);
-  const [showLoader, setShowLoader] = useState(true);
+  const [loading, setLoading] = useState(true);
 
   const load = () =>
     apiGet<{ data: any[] }>("/api/seller-applications")
-      .then((r) => setApps(r.data))
-      .catch(() => {});
+      .then((r) => setApps(r.data || []))
+      .catch(() => {})
+      .finally(() => setLoading(false));
 
   useEffect(() => {
     load();
-    const timer = setTimeout(() => setShowLoader(false), 4000);
-    return () => clearTimeout(timer);
   }, []);
 
   const review = async (id: string, status: "approved" | "rejected") => {
@@ -43,11 +62,13 @@ export default function AdminSellerAppsPage() {
   };
 
   const openDetails = async (id: string) => {
+    const existing = apps.find((item) => item._id === id);
+    if (existing) setSelected(existing);
     try {
       const r = await apiGet<{ data: any }>(`/api/seller-applications/${id}`);
-      setSelected(r.data);
+      if (r?.data) setSelected(r.data);
     } catch (e: any) {
-      toast.error(e.message);
+      if (!existing) toast.error(e.message);
     }
   };
 
@@ -60,100 +81,73 @@ export default function AdminSellerAppsPage() {
 
   return (
     <DashboardShell role="admin" title="Seller Applications">
-      <style>{`
-        @keyframes dotRingPulse {
-          0%, 100% { transform: translate(-50%, -50%) scale(0.75); opacity: 0.35; }
-          50% { transform: translate(-50%, -50%) scale(1.25); opacity: 1; }
-        }
-      `}</style>
-
-      {showLoader && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-xs"
-          aria-label="Loading"
-        >
-          <div className="relative h-14 w-14">
-            {DOTS.map((d) => {
-              const rad = (d.angle * Math.PI) / 180;
-              const radius = 20;
-              const left = `calc(50% + ${Math.cos(rad) * radius}px)`;
-              const top = `calc(50% + ${Math.sin(rad) * radius}px)`;
-              return (
-                <span
-                  key={d.angle}
-                  style={{
-                    left,
-                    top,
-                    backgroundColor: d.color,
-                    animation: `dotRingPulse 1s ease-in-out ${d.delay} infinite`,
-                  }}
-                  className="absolute h-2.5 w-2.5 rounded-full"
-                />
-              );
-            })}
-          </div>
-        </div>
-      )}
-
-      <div className="space-y-4">
-        {apps.map((a) => (
-          <div key={a._id} className="card p-5">
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div>
-                <button
-                  onClick={() => openDetails(a._id)}
-                  className="font-semibold text-brand hover:underline"
-                >
-                  {a.shopName || a.name || "Applicant"}
-                </button>
-                <p className="text-sm text-slate-600 dark:text-slate-300">
-                  {a.name || a.user?.name} — {a.email || a.user?.email}
-                </p>
-                <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
-                  {a.reason}
-                </p>
-                <p className="mt-2 text-xs text-slate-500">
-                  Status:{" "}
-                  <span
-                    className={`rounded-full px-2 py-0.5 font-medium capitalize ${badge(
-                      a.status
-                    )}`}
-                  >
-                    {a.status}
-                  </span>
-                </p>
-              </div>
-              <div className="flex flex-wrap gap-2">
-                <button
-                  className="btn-outline py-2"
-                  onClick={() => openDetails(a._id)}
-                >
-                  Details
-                </button>
-                {a.status !== "approved" && (
+      {loading ? (
+        <DotSpinner />
+      ) : (
+        <div className="space-y-4">
+          {apps.map((a) => (
+            <div key={a._id} className="card p-5">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div>
                   <button
-                    className="btn-primary py-2"
-                    onClick={() => review(a._id, "approved")}
+                    type="button"
+                    onClick={() => openDetails(a._id)}
+                    className="font-semibold text-brand hover:underline"
                   >
-                    Approve
+                    {a.shopName || a.name || "Applicant"}
                   </button>
-                )}
-                {a.status !== "approved" && (
+                  <p className="text-sm text-slate-600 dark:text-slate-300">
+                    {a.name || a.user?.name} — {a.email || a.user?.email}
+                  </p>
+                  <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
+                    {a.reason}
+                  </p>
+                  <p className="mt-2 text-xs text-slate-500">
+                    Status:{" "}
+                    <span
+                      className={`rounded-full px-2 py-0.5 font-medium capitalize ${badge(
+                        a.status
+                      )}`}
+                    >
+                      {a.status}
+                    </span>
+                  </p>
+                </div>
+                <div className="flex flex-wrap gap-2">
                   <button
+                    type="button"
                     className="btn-outline py-2"
-                    onClick={() => review(a._id, "rejected")}
+                    onClick={() => openDetails(a._id)}
                   >
-                    Reject
+                    Details
                   </button>
-                )}
+                  {a.status !== "approved" && (
+                    <button
+                      type="button"
+                      className="btn-primary py-2"
+                      onClick={() => review(a._id, "approved")}
+                    >
+                      Approve
+                    </button>
+                  )}
+                  {a.status !== "approved" && (
+                    <button
+                      type="button"
+                      className="rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-red-700"
+                      onClick={() => review(a._id, "rejected")}
+                    >
+                      Reject
+                    </button>
+                  )}
+                </div>
               </div>
             </div>
-          </div>
-        ))}
-        {!apps.length && (
-          <div className="card p-6 text-slate-500">No applications found.</div>
-        )}
-      </div>
+          ))}
+          {!apps.length && (
+            <div className="card p-6 text-slate-500">No applications found.</div>
+          )}
+        </div>
+      )}
 
       {selected && (
         <div
@@ -174,6 +168,7 @@ export default function AdminSellerAppsPage() {
                 </p>
               </div>
               <button
+                type="button"
                 className="text-slate-500 hover:text-slate-900 dark:hover:text-white"
                 onClick={() => setSelected(null)}
                 aria-label="Close"
@@ -221,6 +216,7 @@ export default function AdminSellerAppsPage() {
             </div>
             <div className="mt-6 flex justify-end gap-2">
               <button
+                type="button"
                 className="btn-outline py-2"
                 onClick={() => setSelected(null)}
               >
@@ -228,6 +224,7 @@ export default function AdminSellerAppsPage() {
               </button>
               {selected.status !== "approved" && (
                 <button
+                  type="button"
                   className="btn-primary py-2"
                   onClick={() => review(selected._id, "approved")}
                 >
@@ -236,7 +233,8 @@ export default function AdminSellerAppsPage() {
               )}
               {selected.status !== "approved" && (
                 <button
-                  className="btn-outline py-2"
+                  type="button"
+                  className="rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-red-700"
                   onClick={() => review(selected._id, "rejected")}
                 >
                   Reject
