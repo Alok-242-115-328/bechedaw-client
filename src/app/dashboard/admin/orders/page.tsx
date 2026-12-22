@@ -13,7 +13,7 @@ function DateTimeCell({ value }: { value?: string }) {
   const d = value ? new Date(value) : null;
   const valid = d && !Number.isNaN(d.getTime());
   return (
-    <div className="leading-tight">
+    <div className="whitespace-nowrap leading-tight">
       <div className="font-semibold text-emerald-600 dark:text-emerald-400">{valid ? d.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" }) : "—"}</div>
       <div className="mt-0.5 text-xs font-medium text-emerald-700/90 dark:text-emerald-300/90">{valid ? d.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" }) : "—"}</div>
     </div>
@@ -39,7 +39,7 @@ function OrdersOrbitalLoader({ label = "Loading orders" }: { label?: string }) {
   ];
   return (
     <div role="status" aria-live="polite" aria-label={label} className="flex items-center justify-center py-12">
-      <div className="relative h-12 w-12 animate-spin" style={{ animationDuration: "4s" }}>
+      <div className="relative h-12 w-12 animate-spin" style={{ animationDuration: "1.4s" }}>
         {dots.map((dot, idx) => (
           <span key={idx} className="absolute inset-0 flex items-start justify-center" style={{ transform: `rotate(${dot.angle}deg)` }}>
             <span className={`h-2.5 w-2.5 rounded-full ${dot.color}`} />
@@ -51,7 +51,7 @@ function OrdersOrbitalLoader({ label = "Loading orders" }: { label?: string }) {
 }
 
 function AmountCell({ order }: { order: any }) {
-  return <>{formatBDT(isRefunded(order) ? netAmount(order) : Number(order?.amount || 0))}</>;
+  return <span className="whitespace-nowrap">{formatBDT(isRefunded(order) ? netAmount(order) : Number(order?.amount || 0))}</span>;
 }
 
 export default function AdminOrdersPage() {
@@ -164,21 +164,21 @@ export default function AdminOrdersPage() {
 
   return (
     <DashboardShell role="admin" title="Orders & Transactions">
-      <div className="card w-full max-w-full overflow-x-auto overscroll-x-contain mb-6">
-        <div className="p-4 font-semibold border-b dark:border-slate-800">Orders</div>
+      <div className="card mb-6 w-full max-w-full overflow-x-auto overscroll-x-contain">
+        <div className="border-b p-4 font-semibold dark:border-slate-800">Orders</div>
         <table className="min-w-full text-sm">
           <thead className="bg-slate-50 text-left text-slate-600 dark:bg-slate-900 dark:text-slate-300">
             <tr>
-              <th className="p-3">Item</th>
-              <th className="p-3">Buyer</th>
-              <th className="p-3">Seller</th>
-              <th className="p-3">Amount</th>
-              <th className="p-3">Date &amp; Time</th>
-              <th className="p-3">Status</th>
-              <th className="p-3">Payment</th>
-              <th className="p-3">Refund</th>
-              <th className="p-3">Pay Details</th>
-              <th className="p-3">Delete</th>
+              <th className="whitespace-nowrap p-3">Item</th>
+              <th className="whitespace-nowrap p-3">Buyer</th>
+              <th className="whitespace-nowrap p-3">Seller</th>
+              <th className="whitespace-nowrap p-3">Amount</th>
+              <th className="whitespace-nowrap p-3">Date &amp; Time</th>
+              <th className="whitespace-nowrap p-3">Status</th>
+              <th className="whitespace-nowrap p-3">Payment</th>
+              <th className="whitespace-nowrap p-3">Refund</th>
+              <th className="whitespace-nowrap p-3">Pay Details</th>
+              <th className="whitespace-nowrap p-3">Delete</th>
             </tr>
           </thead>
           <tbody>
@@ -197,34 +197,34 @@ export default function AdminOrdersPage() {
                   const canRefund = status === "cancelled" && paid && !refunded;
                   return (
                     <tr key={o._id} className={`border-t ${refundedRowClass(o)}`}>
-                      <td className="p-3">{o.listing?.title}</td>
-                      <td className="p-3">{o.buyer?.name}</td>
-                      <td className="p-3">{o.seller?.name}</td>
-                      <td className={`p-3 ${refundedCellClass(o)}`}><AmountCell order={o} /></td>
-                      <td className="p-3 whitespace-nowrap"><DateTimeCell value={o.createdAt || o.updatedAt} /></td>
-                      <td className={`p-3 ${refundedCellClass(o)}`}>
+                      <td className="whitespace-nowrap p-3">{o.listing?.title}</td>
+                      <td className="whitespace-nowrap p-3">{o.buyer?.name}</td>
+                      <td className="whitespace-nowrap p-3">{o.seller?.name}</td>
+                      <td className={`whitespace-nowrap p-3 ${refundedCellClass(o)}`}><AmountCell order={o} /></td>
+                      <td className="whitespace-nowrap p-3"><DateTimeCell value={o.createdAt || o.updatedAt} /></td>
+                      <td className={`whitespace-nowrap p-3 ${refundedCellClass(o)}`}>
                         <div className="leading-tight">
-                          <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${statusClasses(status)}`}>{orderStatusLabel(status, "admin")}</span>
-                          {fulfillmentCopy(status) && <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">{fulfillmentCopy(status)}</p>}
+                          <span className={`inline-flex whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold ${statusClasses(status)}`}>{orderStatusLabel(status, "admin")}</span>
+                          {fulfillmentCopy(status) && <p className="mt-1 whitespace-nowrap text-[11px] text-slate-500 dark:text-slate-400">{fulfillmentCopy(status)}</p>}
                         </div>
                       </td>
-                      <td className={`p-3 ${refundedCellClass(o)}`}>
+                      <td className={`whitespace-nowrap p-3 ${refundedCellClass(o)}`}>
                         {refunded ? (
-                          <span className="inline-flex rounded-full bg-orange-100 px-2.5 py-1 text-xs font-semibold text-orange-700 dark:bg-orange-900/40 dark:text-orange-300">Refunded</span>
+                          <span className="inline-flex whitespace-nowrap rounded-full bg-orange-100 px-2.5 py-1 text-xs font-semibold text-orange-700 dark:bg-orange-900/40 dark:text-orange-300">Refunded</span>
                         ) : (
                           <span className="capitalize">{o.paymentStatus}</span>
                         )}
                       </td>
-                      <td className={`p-3 ${refundedCellClass(o)}`}>
-                        <button type="button" onClick={() => canRefund && setRefundId(String(o._id))} disabled={!canRefund} className={`rounded-lg px-3 py-2 text-xs font-semibold transition ${canRefund ? "bg-orange-500 text-white hover:bg-orange-600 dark:bg-orange-500 dark:hover:bg-orange-600" : "cursor-not-allowed bg-slate-200 text-slate-500 dark:bg-slate-800 dark:text-slate-400"}`}>
+                      <td className={`whitespace-nowrap p-3 ${refundedCellClass(o)}`}>
+                        <button type="button" onClick={() => canRefund && setRefundId(String(o._id))} disabled={!canRefund} className={`whitespace-nowrap rounded-lg px-3 py-2 text-xs font-semibold transition ${canRefund ? "bg-orange-500 text-white hover:bg-orange-600 dark:bg-orange-500 dark:hover:bg-orange-600" : "cursor-not-allowed bg-slate-200 text-slate-500 dark:bg-slate-800 dark:text-slate-400"}`}>
                           Refund
                         </button>
                       </td>
-                      <td className="p-3">
-                        <button type="button" onClick={() => setSelectedId(String(o._id))} className="btn-outline px-3 py-2 text-xs">Pay Details</button>
+                      <td className="whitespace-nowrap p-3">
+                        <button type="button" onClick={() => setSelectedId(String(o._id))} className="btn-outline whitespace-nowrap px-3 py-2 text-xs">Pay Details</button>
                       </td>
-                      <td className="p-3">
-                        <button type="button" onClick={() => setDeleteId(String(o._id))} className="btn-outline px-3 py-2 text-xs">Delete</button>
+                      <td className="whitespace-nowrap p-3">
+                        <button type="button" onClick={() => setDeleteId(String(o._id))} className="btn-outline whitespace-nowrap px-3 py-2 text-xs">Delete</button>
                       </td>
                     </tr>
                   );
@@ -237,15 +237,15 @@ export default function AdminOrdersPage() {
       </div>
 
       <div className="card w-full max-w-full overflow-x-auto overscroll-x-contain">
-        <div className="p-4 font-semibold border-b dark:border-slate-800">Transactions / Payments</div>
+        <div className="border-b p-4 font-semibold dark:border-slate-800">Transactions / Payments</div>
         <table className="min-w-full text-sm">
           <thead className="bg-slate-50 text-left text-slate-600 dark:bg-slate-900 dark:text-slate-300">
             <tr>
-              <th className="p-3">Tx ID</th>
-              <th className="p-3">Buyer</th>
-              <th className="p-3">Amount</th>
-              <th className="p-3">Method</th>
-              <th className="p-3">Status</th>
+              <th className="whitespace-nowrap p-3">Tx ID</th>
+              <th className="whitespace-nowrap p-3">Buyer</th>
+              <th className="whitespace-nowrap p-3">Amount</th>
+              <th className="whitespace-nowrap p-3">Method</th>
+              <th className="whitespace-nowrap p-3">Status</th>
             </tr>
           </thead>
           <tbody>
@@ -259,13 +259,13 @@ export default function AdminOrdersPage() {
               <>
                 {payments.map((p) => (
                   <tr key={p._id} className={`border-t ${refundedRowClass(p)}`}>
-                    <td className="p-3 font-mono text-xs">{p.transactionId}</td>
-                    <td className="p-3">{p.buyer?.name}</td>
-                    <td className={`p-3 ${refundedCellClass(p)}`}>{formatBDT(isRefunded(p) ? netAmount(p) : p.amount)}</td>
-                    <td className="p-3">{p.method}</td>
-                    <td className={`p-3 ${refundedCellClass(p)}`}>
+                    <td className="whitespace-nowrap p-3 font-mono text-xs">{p.transactionId}</td>
+                    <td className="whitespace-nowrap p-3">{p.buyer?.name}</td>
+                    <td className={`whitespace-nowrap p-3 ${refundedCellClass(p)}`}><span className="whitespace-nowrap">{formatBDT(isRefunded(p) ? netAmount(p) : p.amount)}</span></td>
+                    <td className="whitespace-nowrap p-3">{p.method}</td>
+                    <td className={`whitespace-nowrap p-3 ${refundedCellClass(p)}`}>
                       {isRefunded(p) ? (
-                        <span className="inline-flex rounded-full bg-orange-100 px-2.5 py-1 text-xs font-semibold text-orange-700 dark:bg-orange-900/40 dark:text-orange-300">Refunded</span>
+                        <span className="inline-flex whitespace-nowrap rounded-full bg-orange-100 px-2.5 py-1 text-xs font-semibold text-orange-700 dark:bg-orange-900/40 dark:text-orange-300">Refunded</span>
                       ) : (
                         <span className="capitalize">{p.status}</span>
                       )}
