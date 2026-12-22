@@ -5,35 +5,29 @@ import { apiGet, apiPatch, apiDelete } from "@/lib/api";
 import { formatBDT } from "@/lib/utils";
 import toast from "react-hot-toast";
 
-function OrdersOrbitalLoader() {
-  const dots = [
-    { color: "bg-sky-500", angle: 0 },
-    { color: "bg-cyan-400", angle: 60 },
-    { color: "bg-teal-400", angle: 120 },
-    { color: "bg-emerald-500", angle: 180 },
-    { color: "bg-sky-400", angle: 240 },
-    { color: "bg-emerald-400", angle: 300 },
-  ];
+const DOTS = [
+  { angle: 0, color: "#10b981", opacity: 1 },
+  { angle: 60, color: "#06b6d4", opacity: 0.9 },
+  { angle: 120, color: "#38bdf8", opacity: 0.8 },
+  { angle: 180, color: "#0ea5e9", opacity: 0.7 },
+  { angle: 240, color: "#22d3ee", opacity: 0.55 },
+  { angle: 300, color: "#34d399", opacity: 0.4 },
+];
 
+function SixDotSpinner() {
   return (
-    <div
-      role="status"
-      aria-live="polite"
-      aria-label="Loading listings"
-      className="flex items-center justify-center py-12"
-    >
-      <div
-        className="relative h-12 w-12 animate-spin"
-        style={{ animationDuration: "1.4s" }}
-      >
-        {dots.map((dot, idx) => (
+    <div className="flex items-center justify-center py-14" aria-label="Loading">
+      <div className="relative h-12 w-12 animate-spin [animation-duration:1.4s]">
+        {DOTS.map((d) => (
           <span
-            key={idx}
-            className="absolute inset-0 flex items-start justify-center"
-            style={{ transform: `rotate(${dot.angle}deg)` }}
-          >
-            <span className={`h-2.5 w-2.5 rounded-full ${dot.color}`} />
-          </span>
+            key={d.angle}
+            style={{
+              transform: `rotate(${d.angle}deg) translateY(-17px)`,
+              backgroundColor: d.color,
+              opacity: d.opacity,
+            }}
+            className="absolute left-1/2 top-1/2 -ml-1.5 -mt-1.5 h-2.5 w-2.5 rounded-full"
+          />
         ))}
       </div>
     </div>
@@ -99,58 +93,54 @@ export default function AdminListingsPage() {
 
   return (
     <DashboardShell role="admin" title="Listings Moderation">
-      <style jsx global>{`
-        @keyframes listingBgSlideLR {
-          0% {
-            transform: translateX(-35%);
-          }
-          50% {
-            transform: translateX(35%);
-          }
-          100% {
-            transform: translateX(-35%);
-          }
-        }
-        .listing-bg-slide {
-          animation: listingBgSlideLR 16s ease-in-out infinite;
-        }
-      `}</style>
+      {loadingListings ? (
+        <SixDotSpinner />
+      ) : (
+        <>
+          <style jsx global>{`
+            @keyframes listingBgSlideLR {
+              0% {
+                transform: translateX(-35%);
+              }
+              50% {
+                transform: translateX(35%);
+              }
+              100% {
+                transform: translateX(-35%);
+              }
+            }
+            .listing-bg-slide {
+              animation: listingBgSlideLR 16s ease-in-out infinite;
+            }
+          `}</style>
 
-      <div className="card relative overflow-hidden">
-        {/* পরীক্ষামূলক ব্যাকগ্রাউন্ড অ্যানিমেটেড ফটো (বাম থেকে ডানে, ~70% ট্রান্সপারেন্সি) */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 overflow-hidden"
-        >
-          <img
-            src={bgPhoto}
-            alt=""
-            className="listing-bg-slide h-full w-full object-cover opacity-30 blur-[1px]"
-          />
-          <div className="absolute inset-0 bg-white/70 dark:bg-slate-950/75" />
-        </div>
+          <div className="card relative overflow-hidden">
+            {/* পরীক্ষামূলক ব্যাকগ্রাউন্ড অ্যানিমেটেড ফটো (বাম থেকে ডানে, ~70% ট্রান্সপারেন্সি) */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 overflow-hidden"
+            >
+              <img
+                src={bgPhoto}
+                alt=""
+                className="listing-bg-slide h-full w-full object-cover opacity-30 blur-[1px]"
+              />
+              <div className="absolute inset-0 bg-white/70 dark:bg-slate-950/75" />
+            </div>
 
-        <div className="relative z-10 w-full max-w-full overflow-x-auto overscroll-x-contain">
-          <table className="min-w-full text-sm">
-            <thead className="bg-slate-50/90 text-left text-slate-600 dark:bg-slate-900/90 dark:text-slate-300">
-              <tr>
-                <th className="p-3">Photo</th>
-                <th className="p-3">Title</th>
-                <th className="p-3">Seller</th>
-                <th className="p-3">Price</th>
-                <th className="p-3">Status</th>
-                <th className="p-3">Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {loadingListings ? (
-                <tr>
-                  <td colSpan={6}>
-                    <OrdersOrbitalLoader />
-                  </td>
-                </tr>
-              ) : (
-                <>
+            <div className="relative z-10 w-full max-w-full overflow-x-auto overscroll-x-contain">
+              <table className="min-w-full text-sm">
+                <thead className="bg-slate-50/90 text-left text-slate-600 dark:bg-slate-900/90 dark:text-slate-300">
+                  <tr>
+                    <th className="p-3">Photo</th>
+                    <th className="p-3">Title</th>
+                    <th className="p-3">Seller</th>
+                    <th className="p-3">Price</th>
+                    <th className="p-3">Status</th>
+                    <th className="p-3">Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
                   {items.map((i) => {
                     const photo = getListingPhoto(i);
                     return (
@@ -210,12 +200,12 @@ export default function AdminListingsPage() {
                       </td>
                     </tr>
                   )}
-                </>
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </>
+      )}
     </DashboardShell>
   );
 }
