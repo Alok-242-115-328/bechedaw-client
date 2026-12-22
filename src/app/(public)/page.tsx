@@ -91,97 +91,140 @@ function ProductMarquee({ listings, categories }: { listings: Listing[]; categor
 
 // ===== Glowing Brand — tilted magnifier with handle (black in light / blue in dark) =====
 // ===== Glowing Brand — tilted magnifier with handle (black in light / blue in dark) =====
-// ===== Glowing Brand — slow, clear clip-path lens + diagonal moving background + responsive inner box =====
+// ===== Glowing Brand — rotating bluish border + transparent tilted rain (red in light / blue in dark) + bottom-up wave magnification =====
 function GlowingBrand() {
   const brand = "Bechedaw.com";
   const rest = " Trusted Community Marketplace";
-  const [step, setStep] = useState(0);
+  const fullText = `${brand}${rest}`;
+  const chars = fullText.split("");
 
-  // Slower, smoother scanning so each magnified letter is clearly visible
-  const scanSteps = 90;
+  const [step, setStep] = useState(0);
+  const [rainAngle, setRainAngle] = useState(1); // 1 = top-right to bottom-left, -1 = top-left to bottom-right
+
+  // Smooth, readable scan from B of Bechedaw.com to end of Marketplace
+  const scanSteps = 84;
   const returnSteps = 26;
   const totalSteps = scanSteps + returnSteps;
+
+  // Fixed rain drop positions so React doesn't randomize on every re-render
+  const rainDrops = Array.from({ length: 42 }, (_, i) => ({
+    id: i,
+    left: (i * 2.45 + ((i * 17) % 9)) % 100,
+    delay: (i * 0.23) % 2.4,
+    duration: 0.95 + (i % 5) * 0.16,
+    length: 14 + (i % 4) * 7,
+    opacity: 0.35 + (i % 4) * 0.16,
+  }));
 
   useEffect(() => {
     const t = setInterval(() => {
       setStep((prev) => (prev + 1) % totalSteps);
-    }, 105);
+    }, 100);
     return () => clearInterval(t);
   }, [totalSteps]);
+
+  // Switch rain direction slowly every ~4.5 seconds (right->left tilt to left->right tilt)
+  useEffect(() => {
+    const rainTimer = setInterval(() => {
+      setRainAngle((prev) => (prev === 1 ? -1 : 1));
+    }, 4500);
+    return () => clearInterval(rainTimer);
+  }, []);
 
   const isScanning = step < scanSteps;
   const scanProgress = isScanning ? step / (scanSteps - 1) : 1;
   const returnProgress = isScanning ? 0 : (step - scanSteps) / (returnSteps - 1);
 
-  // Smoothly travels from 0% (B of Bechedaw.com) to 100% (end of Marketplace)
+  const activeIdx = isScanning
+    ? scanProgress * (chars.length - 1)
+    : -10;
+
   const lensLeftPercent = isScanning
     ? scanProgress * 100
     : (1 - returnProgress) * 100;
 
-  // Stays centered on the text while scanning; arcs smoothly upward inside the board on return
   const arcLiftPx = isScanning
     ? 0
-    : -Math.sin(returnProgress * Math.PI) * 32;
+    : -Math.sin(returnProgress * Math.PI) * 34;
+
+  // Tilt angle smoothly transitions over ~3.5s between +24deg and -24deg
+  const tiltDeg = rainAngle === 1 ? 24 : -24;
 
   return (
     <section className="container-shell py-8 sm:py-10">
-      <div className="relative">
-        {/* outer green glow */}
-        <div className="pointer-events-none absolute -inset-4 rounded-[26px] bg-emerald-500/20 blur-2xl dark:bg-emerald-500/25 sm:-inset-5" />
+      {/* Outer rotating bluish sparking border wrapper */}
+      <div className="bec-border-shell relative overflow-hidden rounded-2xl p-[2.5px] shadow-[0_0_24px_rgba(56,189,248,0.28)]">
+        {/* Spinning bluish conic gradient ring */}
+        <div
+          aria-hidden="true"
+          className="bec-border-spinner pointer-events-none absolute -inset-[120%]"
+        />
 
-        {/* Outer board with diagonal moving background (bottom-left -> top-right) */}
-        <div className="relative overflow-hidden rounded-2xl border border-emerald-500/40 bg-slate-900 px-3 py-10 shadow-[0_18px_50px_rgba(6,78,59,0.28)] sm:px-8 sm:py-16">
-          {/* Animated diagonal moving layer */}
+        {/* Inner main container — transparent background so page background shows through */}
+        <div className="relative overflow-hidden rounded-[14px] bg-transparent px-3 py-10 sm:px-8 sm:py-16">
+          {/* Full-box rain animation layer (Red in light mode / Blue in dark mode) */}
           <div
             aria-hidden="true"
-            className="bec-diagonal-bg pointer-events-none absolute inset-0"
-          />
-          {/* Subtle diagonal sweeping light streaks */}
-          <div
-            aria-hidden="true"
-            className="bec-sweep-streak pointer-events-none absolute -inset-1/2"
-          />
+            className="pointer-events-none absolute inset-0 overflow-hidden"
+          >
+            <div
+              className="absolute -inset-24 transition-transform duration-[3500ms] ease-in-out"
+              style={{ transform: `rotate(${tiltDeg}deg)` }}
+            >
+              {rainDrops.map((drop) => (
+                <span
+                  key={drop.id}
+                  className="bec-rain-drop absolute top-0 block w-[1.8px] rounded-full bg-gradient-to-b from-transparent via-red-500 to-red-600 dark:via-sky-400 dark:to-blue-500"
+                  style={{
+                    left: `${drop.left}%`,
+                    height: `${drop.length}px`,
+                    opacity: drop.opacity,
+                    animationDuration: `${drop.duration}s`,
+                    animationDelay: `-${drop.delay}s`,
+                  }}
+                />
+              ))}
+            </div>
+          </div>
 
           <div className="relative z-10 flex items-center justify-center">
-            {/* Inner protective box so moving background never reduces text readability */}
+            {/* Inner protective text box — kept same style so background/rain never hurts readability */}
             <div className="relative rounded-xl border border-emerald-300/60 bg-slate-50/92 px-3 py-3 shadow-lg backdrop-blur-md dark:border-emerald-500/35 dark:bg-slate-950/88 sm:rounded-2xl sm:px-7 sm:py-5">
-              <div className="relative inline-block whitespace-nowrap font-display text-[13px] font-extrabold tracking-tight sm:text-xl md:text-2xl lg:text-3xl">
-                {/* 1) Base text — completely static, never scales from underneath */}
-                <div className="select-none">
-                  <span className="bec-brand-pulse text-emerald-600 dark:text-emerald-400">
-                    {brand}
-                  </span>
-                  <span className="text-slate-800 dark:text-slate-200">
-                    {rest}
-                  </span>
-                </div>
+              <div className="relative inline-flex items-center whitespace-nowrap font-display text-[13px] font-extrabold tracking-tight sm:text-xl md:text-2xl lg:text-3xl">
+                {chars.map((ch, i) => {
+                  const isBrandChar = i < brand.length;
+                  const dist = isScanning ? Math.abs(i - activeIdx) : 999;
 
-                {/* 2) Magnified layer — ONLY visible strictly inside the round glass lens */}
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-0 select-none transition-opacity duration-200"
-                  style={{
-                    opacity: isScanning ? 1 : 0,
-                    clipPath: `circle(clamp(24px, 5vw, 44px) at ${lensLeftPercent}% 50%)`,
-                  }}
-                >
-                  <div
-                    className="whitespace-nowrap"
-                    style={{
-                      transform: "scale(1.42)",
-                      transformOrigin: `${lensLeftPercent}% 50%`,
-                    }}
-                  >
-                    <span className="bec-brand-pulse text-emerald-500 dark:text-emerald-300">
-                      {brand}
-                    </span>
-                    <span className="text-slate-950 dark:text-white">
-                      {rest}
-                    </span>
-                  </div>
-                </div>
+                  // Letters enlarge directly from the bottom when inside the magnifying glass circle
+                  const isCore = isScanning && dist <= 1.25;
+                  const isEdge = isScanning && dist > 1.25 && dist <= 2.3;
 
-                {/* 3) Magnifying Glass — tilted lens + collar + handle (responsive) */}
+                  const scale = isCore ? 1.52 : isEdge ? 1.22 : 1;
+                  const liftY = isCore ? -4 : isEdge ? -2 : 0;
+
+                  return (
+                    <span
+                      key={i}
+                      className={`inline-block transition-transform duration-150 ${
+                        ch === " " ? "w-1.5 sm:w-2.5" : ""
+                      } ${
+                        isBrandChar
+                          ? "bec-brand-pulse text-emerald-600 dark:text-emerald-400"
+                          : isCore
+                          ? "text-slate-950 drop-shadow-[0_2px_10px_rgba(16,185,129,0.35)] dark:text-white"
+                          : "text-slate-800 dark:text-slate-200"
+                      }`}
+                      style={{
+                        transform: `translateY(${liftY}px) scale(${scale})`,
+                        transformOrigin: "center bottom",
+                      }}
+                    >
+                      {ch}
+                    </span>
+                  );
+                })}
+
+                {/* Magnifying Glass — tilted lens + collar + handle (responsive) */}
                 <div
                   aria-hidden="true"
                   className="lens-wrap pointer-events-none absolute"
@@ -193,13 +236,13 @@ function GlowingBrand() {
                 >
                   <svg
                     viewBox="0 0 140 140"
-                    className="h-20 w-20 overflow-visible drop-shadow-[0_12px_20px_rgba(15,23,42,0.4)] sm:h-28 sm:w-28 md:h-36 md:w-36"
+                    className="h-20 w-20 overflow-visible drop-shadow-[0_12px_20px_rgba(15,23,42,0.38)] sm:h-28 sm:w-28 md:h-36 md:w-36"
                   >
                     <defs>
                       <radialGradient id="becGlassFill" cx="35%" cy="30%" r="70%">
-                        <stop offset="0%" stopColor="#e0f2fe" stopOpacity="0.48" />
-                        <stop offset="55%" stopColor="#7dd3fc" stopOpacity="0.18" />
-                        <stop offset="100%" stopColor="#38bdf8" stopOpacity="0.08" />
+                        <stop offset="0%" stopColor="#e0f2fe" stopOpacity="0.42" />
+                        <stop offset="55%" stopColor="#7dd3fc" stopOpacity="0.16" />
+                        <stop offset="100%" stopColor="#38bdf8" stopOpacity="0.06" />
                       </radialGradient>
                       <linearGradient id="becRimGrad" x1="0%" y1="0%" x2="100%" y2="100%">
                         <stop offset="0%" stopColor="#cbd5e1" />
@@ -257,48 +300,42 @@ function GlowingBrand() {
           <style
             dangerouslySetInnerHTML={{
               __html: `
-                @keyframes becDiagonalFlow {
+                @keyframes becBorderSpin {
                   0% {
-                    background-position: 0% 100%;
+                    transform: rotate(0deg);
                   }
                   100% {
-                    background-position: 100% 0%;
+                    transform: rotate(360deg);
                   }
                 }
-                .bec-diagonal-bg {
-                  background: linear-gradient(
-                    45deg,
-                    #064e3b 0%,
-                    #0f766e 20%,
-                    #10b981 35%,
-                    #0f172a 55%,
-                    #0284c7 75%,
-                    #065f46 90%,
-                    #064e3b 100%
+                .bec-border-spinner {
+                  background: conic-gradient(
+                    from 0deg,
+                    transparent 0deg,
+                    rgba(56, 189, 248, 0.15) 70deg,
+                    #38bdf8 125deg,
+                    #e0f2fe 145deg,
+                    #3b82f6 175deg,
+                    transparent 220deg,
+                    rgba(56, 189, 248, 0.18) 290deg,
+                    #60a5fa 330deg,
+                    transparent 360deg
                   );
-                  background-size: 300% 300%;
-                  animation: becDiagonalFlow 5.5s linear infinite;
-                  opacity: 0.92;
+                  animation: becBorderSpin 4.2s linear infinite;
                 }
 
-                @keyframes becSweep {
+                @keyframes becRainFall {
                   0% {
-                    transform: translate(-45%, 45%) rotate(-45deg);
+                    transform: translateY(-40px);
                   }
                   100% {
-                    transform: translate(45%, -45%) rotate(-45deg);
+                    transform: translateY(420px);
                   }
                 }
-                .bec-sweep-streak {
-                  background: linear-gradient(
-                    to top,
-                    transparent 0%,
-                    rgba(52, 211, 153, 0.28) 46%,
-                    rgba(255, 255, 255, 0.35) 50%,
-                    rgba(56, 189, 248, 0.25) 54%,
-                    transparent 100%
-                  );
-                  animation: becSweep 3.2s linear infinite;
+                .bec-rain-drop {
+                  animation-name: becRainFall;
+                  animation-timing-function: linear;
+                  animation-iteration-count: infinite;
                 }
 
                 @keyframes becBrandPulse {
@@ -314,7 +351,7 @@ function GlowingBrand() {
                 }
 
                 .lens-wrap {
-                  transition: left 0.105s linear, top 0.105s linear;
+                  transition: left 0.1s linear, top 0.1s linear;
                   z-index: 30;
                 }
               `,
