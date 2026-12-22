@@ -87,15 +87,11 @@ function ProductMarquee({ listings, categories }: { listings: Listing[]; categor
   );
 }
 
-/* ===== 2. Glowing Brand — Curve-following Magnifying Glass + Full-box Rain ===== */
+// ===== Glowing Brand — single-line, full-box rain, curve-following professional lens =====
 function GlowingBrand() {
-  const fullText = "Bechedaw.com Trusted Community Marketplace";
+  const fullText = "Bechedaw.com  Trusted  Community  Marketplace";
   const letters = fullText.split("");
-
-  // लेंस किस letter-এর উপর আছে
   const [activeIdx, setActiveIdx] = useState(0);
-
-  // curve path: 0 → end → back
   const [dir, setDir] = useState(1);
 
   useEffect(() => {
@@ -116,13 +112,10 @@ function GlowingBrand() {
     return () => clearInterval(t);
   }, [dir, letters.length]);
 
-  // 3 letters around activeIdx will glow/scale
   const isNear = (i: number) => Math.abs(i - activeIdx) <= 1;
 
-  // curve Y offset (sin wave)
   const progress = activeIdx / Math.max(1, letters.length - 1);
-  const curveY = Math.sin(progress * Math.PI) * 40; // 0 → 40 → 0
-  const lensX = `${(activeIdx / Math.max(1, letters.length - 1)) * 100}%`;
+  const curveY = Math.sin(progress * Math.PI) * 34;
 
   return (
     <section className="container-shell py-12">
@@ -133,7 +126,7 @@ function GlowingBrand() {
 
         <div className="relative overflow-hidden rounded-2xl border border-emerald-500/40 bg-gradient-to-br from-emerald-200/80 via-emerald-100 to-teal-200/80 px-6 py-20 shadow-[0_18px_50px_rgba(6,78,59,0.25)] dark:from-emerald-950/70 dark:via-slate-950 dark:to-teal-950/70">
           {/* FULL BOX RAIN */}
-          <div className="rain-box pointer-events-none absolute inset-0">
+          <div className="pointer-events-none absolute inset-0 overflow-hidden">
             {Array.from({ length: 70 }).map((_, i) => (
               <span
                 key={i}
@@ -148,55 +141,58 @@ function GlowingBrand() {
             ))}
           </div>
 
-          {/* letters + lens */}
-          <div className="relative flex flex-wrap items-center justify-center gap-x-1 gap-y-2 text-center font-display text-3xl font-extrabold tracking-tight sm:text-4xl md:text-5xl">
-            {letters.map((ch, i) => {
-              const active = isNear(i);
-              const isCom = ch === ".";
-              return (
-                <span
-                  key={i}
-                  className={`inline-block transition-all duration-200 ${
-                    ch === " " ? "w-2 sm:w-3" : active ? "scale-[1.45] text-emerald-500 dark:text-emerald-300" : isCom ? "text-teal-600 dark:text-teal-300 opacity-80" : "text-slate-800 dark:text-slate-200 opacity-75"
-                  }`}
-                  style={{
-                    transformOrigin: "center bottom",
-                    textShadow: active
-                      ? "0 0 14px rgba(16,185,129,0.95), 0 0 36px rgba(16,185,129,0.6)"
-                      : undefined,
-                  }}
-                >
-                  {ch}
-                </span>
-              );
-            })}
+          {/* SINGLE-LINE letters + lens */}
+          <div className="relative flex items-center justify-center overflow-x-auto">
+            <div className="relative inline-flex whitespace-nowrap font-display text-2xl font-extrabold tracking-tight sm:text-3xl md:text-4xl">
+              {letters.map((ch, i) => {
+                const active = isNear(i);
+                const isCom = ch === ".";
+                return (
+                  <span
+                    key={i}
+                    className={`inline-block transition-all duration-200 ${
+                      ch === " "
+                        ? "w-2 sm:w-3"
+                        : active
+                        ? "scale-[1.45] text-emerald-500 dark:text-emerald-300"
+                        : isCom
+                        ? "text-teal-600 dark:text-teal-300 opacity-80"
+                        : "text-slate-800 dark:text-slate-200 opacity-75"
+                    }`}
+                    style={{
+                      transformOrigin: "center bottom",
+                      textShadow: active
+                        ? "0 0 14px rgba(16,185,129,0.95), 0 0 36px rgba(16,185,129,0.6)"
+                        : undefined,
+                    }}
+                  >
+                    {ch}
+                  </span>
+                );
+              })}
 
-            {/* Professional Magnifying Glass with curve path */}
-            <div
-              className="lens-wrap pointer-events-none absolute"
-              style={{
-                left: lensX,
-                top: `calc(50% + ${curveY}px)`,
-                transform: "translate(-50%, -50%)",
-              }}
-            >
-              {/* handle */}
-              <span className="lens-handle" />
-              {/* lens */}
-              <div className="lens-glass">
-                <span className="lens-highlight" />
+              {/* Professional Magnifying Glass — curve path */}
+              <div
+                className="lens-wrap pointer-events-none absolute"
+                style={{
+                  left: `${progress * 100}%`,
+                  top: `calc(50% + ${curveY}px)`,
+                  transform: "translate(-50%, -50%)",
+                }}
+              >
+                <span className="lens-handle" />
+                <div className="lens-glass">
+                  <span className="lens-highlight" />
+                </div>
               </div>
             </div>
           </div>
 
-          {/* CSS */}
           <style dangerouslySetInnerHTML={{
             __html: `
-              /* Full-box rain */
-              .rain-box { overflow: hidden; }
               .rain-drop {
                 position: absolute;
-                top: -10%;
+                top: -15%;
                 width: 2px;
                 border-radius: 9999px;
                 background: linear-gradient(to bottom, rgba(239,68,68,0), rgba(239,68,68,0.9), rgba(239,68,68,0));
@@ -207,27 +203,17 @@ function GlowingBrand() {
                 background: linear-gradient(to bottom, rgba(16,185,129,0), rgba(16,185,129,0.9), rgba(16,185,129,0));
               }
               @keyframes rainFall {
-                0%   { transform: translateY(-20vh) translateX(0); opacity: 0; }
+                0%   { transform: translateY(-40px) translateX(0); opacity: 0; }
                 10%  { opacity: 1; }
                 90%  { opacity: 0.9; }
-                100% { transform: translateY(120vh) translateX(-40px); opacity: 0; }
+                100% { transform: translateY(320px) translateX(-30px); opacity: 0; }
               }
-
-              /* Lens movement */
-              .lens-wrap {
-                transition: left 0.12s linear, top 0.12s linear;
-                z-index: 20;
-              }
+              .lens-wrap { transition: left 0.12s linear, top 0.12s linear; z-index: 20; }
               .lens-glass {
-                width: 96px;
-                height: 96px;
-                border-radius: 9999px;
+                width: 96px; height: 96px; border-radius: 9999px;
                 border: 6px solid #cbd5e1;
                 background: radial-gradient(circle at 30% 30%, rgba(255,255,255,0.75), rgba(255,255,255,0.15) 45%, rgba(255,255,255,0.05) 60%);
-                box-shadow:
-                  0 0 0 2px rgba(148,163,184,0.35),
-                  0 0 28px rgba(16,185,129,0.85),
-                  inset 0 0 20px rgba(16,185,129,0.35);
+                box-shadow: 0 0 0 2px rgba(148,163,184,0.35), 0 0 28px rgba(16,185,129,0.85), inset 0 0 20px rgba(16,185,129,0.35);
                 backdrop-filter: blur(1.5px);
                 position: relative;
               }
@@ -235,36 +221,18 @@ function GlowingBrand() {
                 border-color: #94a3b8;
                 background: radial-gradient(circle at 30% 30%, rgba(255,255,255,0.25), rgba(255,255,255,0.05) 50%, rgba(255,255,255,0.02) 70%);
               }
-              .lens-highlight {
-                position: absolute;
-                left: 14px;
-                top: 12px;
-                width: 18px;
-                height: 18px;
-                border-radius: 9999px;
-                background: rgba(255,255,255,0.85);
-                filter: blur(2px);
-              }
+              .lens-highlight { position: absolute; left: 14px; top: 12px; width: 18px; height: 18px; border-radius: 9999px; background: rgba(255,255,255,0.85); filter: blur(2px); }
               .lens-handle {
-                position: absolute;
-                right: -26px;
-                bottom: -26px;
-                width: 72px;
-                height: 14px;
-                border-radius: 9999px;
+                position: absolute; right: -26px; bottom: -26px;
+                width: 72px; height: 14px; border-radius: 9999px;
                 transform: rotate(45deg);
                 background: linear-gradient(135deg, #e2e8f0, #94a3b8 40%, #475569 100%);
                 box-shadow: 0 4px 10px rgba(0,0,0,0.35);
                 transform-origin: left center;
               }
               .lens-handle::after {
-                content: "";
-                position: absolute;
-                right: 0;
-                top: 0;
-                width: 16px;
-                height: 14px;
-                border-radius: 9999px;
+                content: ""; position: absolute; right: 0; top: 0;
+                width: 16px; height: 14px; border-radius: 9999px;
                 background: linear-gradient(135deg, #475569, #1e293b);
               }
             `,
