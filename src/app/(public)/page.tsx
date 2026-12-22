@@ -88,11 +88,12 @@ function ProductMarquee({ listings, categories }: { listings: Listing[]; categor
 }
 
 // ===== Glowing Brand — single line, full-box tilted rain, roaming professional lens =====
-// ===== Glowing Brand — flexible magnifier with attached handle, star field, clear view =====
+// ===== Glowing Brand — big lens with visible handle, mobile 2-line, light/dark variants =====
 function GlowingBrand() {
   const brand = "Bechedaw.com";
-  const rest = "  Trusted  Community  Marketplace";
+  const rest = " Trusted Community Marketplace";
   const full = brand + rest;
+  const letters = full.split("");
   const [activeIdx, setActiveIdx] = useState(0);
   const [dir, setDir] = useState(1);
 
@@ -100,30 +101,29 @@ function GlowingBrand() {
     const t = setInterval(() => {
       setActiveIdx((prev) => {
         const next = prev + dir;
-        if (next >= full.length - 1) { setDir(-1); return full.length - 1; }
+        if (next >= letters.length - 3) { setDir(-1); return letters.length - 3; }
         if (next <= 0) { setDir(1); return 0; }
         return next;
       });
-    }, 95);
+    }, 100);
     return () => clearInterval(t);
-  }, [dir, full.length]);
+  }, [dir, letters.length]);
 
-  // ৩টি করে অক্ষর active (লেন্সের নিচে)
-  const isActive = (i: number) => i >= activeIdx && i <= activeIdx + 2;
+  // লেন্সের নিচে ৪টি অক্ষর active
+  const isActive = (i: number) => i >= activeIdx && i < activeIdx + 4;
 
-  const progress = activeIdx / Math.max(1, full.length - 1);
-  // curve path — উপরে উঠবে, নিচে নামবে
-  const curveY = Math.sin(progress * Math.PI) * 34;
+  const progress = activeIdx / Math.max(1, letters.length - 4);
+  const curveY = Math.sin(progress * Math.PI) * 30;
 
   return (
     <section className="container-shell py-10">
       <div className="relative">
         {/* outer green glow */}
-        <div className="pointer-events-none absolute -inset-5 rounded-[26px] bg-emerald-400/20 blur-2xl dark:bg-emerald-500/25" />
-        <div className="pointer-events-none absolute -inset-9 rounded-[34px] bg-emerald-300/15 blur-3xl dark:bg-emerald-400/20" />
+        <div className="pointer-events-none absolute -inset-5 rounded-[26px] bg-emerald-400/25 blur-2xl dark:bg-emerald-500/25" />
+        <div className="pointer-events-none absolute -inset-9 rounded-[34px] bg-emerald-300/20 blur-3xl dark:bg-emerald-400/20" />
 
-        <div className="relative overflow-hidden rounded-2xl border border-emerald-500/40 bg-gradient-to-br from-emerald-950/90 via-slate-950 to-teal-950/90 px-6 py-12 shadow-[0_18px_50px_rgba(6,78,59,0.35)]">
-          {/* Moving glowing stars */}
+        <div className="relative overflow-hidden rounded-2xl border border-emerald-500/40 bg-gradient-to-br from-emerald-300 via-emerald-200 to-teal-300 px-4 py-12 shadow-[0_18px_50px_rgba(6,78,59,0.3)] dark:from-emerald-950/90 dark:via-slate-950 dark:to-teal-950/90 sm:px-6">
+          {/* Stars — red in light, green in dark */}
           <div className="pointer-events-none absolute inset-0">
             {Array.from({ length: 22 }).map((_, i) => (
               <span
@@ -139,15 +139,30 @@ function GlowingBrand() {
             ))}
           </div>
 
-          {/* SINGLE LINE text */}
+          {/* Text — mobile: 2 lines, desktop: 1 line */}
           <div className="relative flex items-center justify-center">
-            <div className="relative inline-flex items-center whitespace-nowrap font-display text-2xl font-extrabold tracking-tight sm:text-3xl md:text-4xl">
-              {/* Bechedaw.com — সবসময় সবুজ glow */}
-              <span className="text-emerald-500 dark:text-emerald-400 drop-shadow-[0_0_12px_rgba(16,185,129,0.9)]">
-                {brand}
+            <div className="relative inline-flex flex-wrap items-center justify-center gap-x-1 font-display text-xl font-extrabold tracking-tight sm:flex-nowrap sm:text-3xl md:text-4xl">
+              {/* Bechedaw.com — always green glow, + boro hoy lens-এর নিচে */}
+              <span className="inline-flex whitespace-nowrap">
+                {brand.split("").map((ch, i) => {
+                  const active = isActive(i);
+                  return (
+                    <span
+                      key={i}
+                      className={`inline-block transition-all duration-150 ${
+                        active
+                          ? "scale-[1.6] text-emerald-500 dark:text-emerald-300 drop-shadow-[0_0_14px_rgba(16,185,129,0.95)]"
+                          : "text-emerald-600 dark:text-emerald-400 drop-shadow-[0_0_8px_rgba(16,185,129,0.7)]"
+                      }`}
+                      style={{ transformOrigin: "center bottom" }}
+                    >
+                      {ch}
+                    </span>
+                  );
+                })}
               </span>
 
-              {/* বাকি letters — লেন্সের নিচে এলে বড় হবে (glow নয়) */}
+              {/* বাকি letters — active হলে বড় (glow নয়) */}
               {rest.split("").map((ch, i) => {
                 const idx = brand.length + i;
                 const active = isActive(idx);
@@ -156,10 +171,10 @@ function GlowingBrand() {
                     key={idx}
                     className={`inline-block transition-all duration-150 ${
                       ch === " "
-                        ? "w-2 sm:w-3"
+                        ? "w-2"
                         : active
-                        ? "scale-[1.6] text-white"
-                        : "text-slate-300 opacity-85"
+                        ? "scale-[1.6] text-slate-900 dark:text-white"
+                        : "text-slate-800 dark:text-slate-300"
                     }`}
                     style={{ transformOrigin: "center bottom" }}
                   >
@@ -168,7 +183,7 @@ function GlowingBrand() {
                 );
               })}
 
-              {/* Magnifying Glass — lens + handle always attached */}
+              {/* Magnifying Glass — big lens + visible handle */}
               <div
                 className="lens-wrap pointer-events-none absolute"
                 style={{
@@ -189,14 +204,18 @@ function GlowingBrand() {
 
           <style dangerouslySetInnerHTML={{
             __html: `
-              /* glowing stars */
+              /* Stars — red in light, green in dark */
               .star-dot {
                 position: absolute;
                 width: 4px; height: 4px;
                 border-radius: 9999px;
-                background: rgba(16,185,129,0.9);
-                box-shadow: 0 0 10px rgba(16,185,129,0.9);
+                background: rgba(239,68,68,0.95);
+                box-shadow: 0 0 10px rgba(239,68,68,0.9);
                 animation: starFloat ease-in-out infinite;
+              }
+              .dark .star-dot {
+                background: rgba(16,185,129,0.95);
+                box-shadow: 0 0 10px rgba(16,185,129,0.9);
               }
               @keyframes starFloat {
                 0%,100% { transform: translateY(0) scale(0.8); opacity: 0.25; }
@@ -204,13 +223,13 @@ function GlowingBrand() {
               }
 
               .lens-wrap { transition: left 0.1s linear, top 0.1s linear; z-index: 30; }
-              .lens-whole { position: relative; width: 112px; height: 112px; }
+              .lens-whole { position: relative; width: 128px; height: 128px; }
 
               /* Big clear lens — no glow */
               .lens-glass {
                 position: absolute; inset: 0;
                 border-radius: 9999px;
-                border: 7px solid #cbd5e1;
+                border: 8px solid #cbd5e1;
                 background: radial-gradient(circle at 32% 30%,
                   rgba(255,255,255,0.95),
                   rgba(255,255,255,0.35) 38%,
@@ -229,28 +248,29 @@ function GlowingBrand() {
                   rgba(255,255,255,0.03) 70%);
               }
               .lens-highlight {
-                position: absolute; left: 18px; top: 14px;
-                width: 22px; height: 22px;
+                position: absolute; left: 22px; top: 18px;
+                width: 26px; height: 26px;
                 border-radius: 9999px;
                 background: rgba(255,255,255,0.95);
                 filter: blur(2.5px);
               }
 
-              /* Handle — thick curved bar attached to lens bottom-right */
+              /* Handle — bigger, always visible, attached */
               .lens-handle {
                 position: absolute;
-                right: -54px; bottom: -54px;
-                width: 84px; height: 16px;
+                right: -76px; bottom: -76px;
+                width: 104px; height: 20px;
                 border-radius: 9999px;
                 background: linear-gradient(135deg, #f1f5f9, #94a3b8 45%, #334155 100%);
                 box-shadow: 0 6px 14px rgba(0,0,0,0.45), inset 0 1px 2px rgba(255,255,255,0.6);
                 transform: rotate(45deg);
                 transform-origin: left center;
+                z-index: -1;
               }
               .lens-handle::after {
                 content: "";
                 position: absolute; right: 0; top: 0;
-                width: 18px; height: 16px;
+                width: 22px; height: 20px;
                 border-radius: 9999px;
                 background: linear-gradient(135deg, #475569, #0f172a);
               }
