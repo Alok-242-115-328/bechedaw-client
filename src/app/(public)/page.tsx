@@ -83,139 +83,126 @@ function ProductMarquee({ listings, categories }: { listings: Listing[]; categor
     <div className="relative overflow-hidden border-y border-emerald-500/30 bg-gradient-to-r from-emerald-50 via-white to-teal-50 py-2 dark:from-emerald-950/40 dark:via-slate-950 dark:to-teal-950/40">
       <div className="marquee-track flex w-max items-center gap-5">
         {loop.map((it, i) => (
-          <div
-            key={i}
-            className="flex shrink-0 items-center gap-2 rounded-full border border-emerald-500/30 bg-white/85 px-3 py-1 shadow-sm dark:bg-slate-900/70"
-          >
+          <div key={i} className="flex shrink-0 items-center gap-2 rounded-full border border-emerald-500/30 bg-white/85 px-3 py-1 shadow-sm dark:bg-slate-900/70">
             <img src={it.photo} alt={it.title} className="h-8 w-8 rounded-md object-cover" loading="lazy" />
             <div className="flex flex-col leading-tight">
-              <span className="text-[11px] font-bold text-emerald-700 dark:text-emerald-300">
-                {it.title}
-              </span>
-              <span className="text-[10px] text-slate-600 dark:text-slate-400">
-                from {it.category} • Admin Protected
-              </span>
+              <span className="text-[11px] font-bold text-emerald-700 dark:text-emerald-300">{it.title}</span>
+              <span className="text-[10px] text-slate-600 dark:text-slate-400">from {it.category} • Admin Protected</span>
             </div>
             <span className="ml-1 h-1.5 w-1.5 rounded-full bg-emerald-500" />
           </div>
         ))}
       </div>
-      <style
-        dangerouslySetInnerHTML={{
-          __html: `
-            .marquee-track { animation: marqueeScroll 28s linear infinite; }
-            @keyframes marqueeScroll {
-              from { transform: translateX(0); }
-              to { transform: translateX(-33.333%); }
-            }
-          `,
-        }}
-      />
+      <style dangerouslySetInnerHTML={{
+        __html: `
+          .marquee-track { animation: marqueeScroll 28s linear infinite; }
+          @keyframes marqueeScroll { from { transform: translateX(0); } to { transform: translateX(-33.333%); } }
+        `,
+      }} />
     </div>
   );
 }
 
-// ===== 2. Glowing Brand with Wooden Magnifying Glass + Green Rain =====
+// ===== 2. Glowing Brand — Professional Magnifying Glass + Tilted Rain =====
 function GlowingBrand() {
-  const text = "Bechedaw.com • Trusted Community Marketplace";
-  const words = text.split(" ");
+  const words = ["Bechedaw.com", "Trusted", "Community", "Marketplace"];
   const [activeWord, setActiveWord] = useState(0);
 
   useEffect(() => {
     const t = setInterval(() => {
       setActiveWord((p) => (p + 1) % words.length);
-    }, 1500);
+    }, 1400);
     return () => clearInterval(t);
   }, [words.length]);
 
   return (
     <section className="container-shell py-12">
-      <div className="relative flex items-center justify-center overflow-hidden rounded-2xl border border-emerald-500/30 bg-gradient-to-r from-emerald-50 via-white to-teal-50 px-6 py-14 dark:from-emerald-950/50 dark:via-slate-950 dark:to-teal-950/50">
-        {/* Green rain background */}
-        <div className="pointer-events-none absolute inset-0 overflow-hidden">
-          {Array.from({ length: 28 }).map((_, i) => (
-            <span
-              key={i}
-              className="rain-drop"
-              style={{
-                left: `${(i * 100) / 28}%`,
-                animationDelay: `${(i % 7) * 0.4}s`,
-                animationDuration: `${2.8 + (i % 5) * 0.6}s`,
-              }}
-            />
-          ))}
-        </div>
+      <div className="relative">
+        {/* Outer green glow (sun radiation) */}
+        <div className="pointer-events-none absolute -inset-6 rounded-[28px] bg-emerald-400/20 blur-2xl dark:bg-emerald-500/25" />
+        <div className="pointer-events-none absolute -inset-10 rounded-[36px] bg-emerald-300/15 blur-3xl dark:bg-emerald-400/20" />
 
-        {/* soft glow dots */}
-        <div className="pointer-events-none absolute inset-0 opacity-50">
-          <div className="absolute -top-10 left-1/4 h-48 w-48 rounded-full bg-emerald-300/30 blur-3xl" />
-          <div className="absolute -bottom-10 right-1/4 h-48 w-48 rounded-full bg-teal-300/30 blur-3xl" />
-        </div>
-
-        {/* words + wooden magnifying glass */}
-        <div className="relative flex flex-wrap items-center justify-center gap-2 text-center font-display text-3xl font-extrabold tracking-tight sm:text-4xl md:text-5xl">
-          {words.map((word, wi) => {
-            const isActive = wi === activeWord;
-            const isCom = word.includes(".com");
-            const isBrand = word.includes("Bechedaw");
-            return (
+        <div className="relative overflow-hidden rounded-2xl border border-emerald-500/40 bg-gradient-to-br from-emerald-100 via-emerald-50 to-teal-100 px-6 py-16 shadow-[0_18px_50px_rgba(6,78,59,0.25)] dark:from-emerald-950/70 dark:via-slate-950 dark:to-teal-950/70">
+          {/* Tilted rain */}
+          <div className="pointer-events-none absolute inset-0 overflow-hidden">
+            {Array.from({ length: 34 }).map((_, i) => (
               <span
-                key={`${word}-${wi}`}
-                className={`relative inline-block transition-all duration-500 ${
-                  isActive
-                    ? "scale-110 text-emerald-500 dark:text-emerald-300 drop-shadow-[0_0_16px_rgba(16,185,129,0.95)]"
-                    : isCom
-                    ? "text-teal-600 dark:text-teal-300"
-                    : isBrand
-                    ? "text-emerald-600 dark:text-emerald-400"
-                    : "text-slate-800 dark:text-slate-200"
-                }`}
-              >
-                {word}
-              </span>
-            );
-          })}
-
-          {/* Wooden Magnifying Glass */}
-          <div
-            className="pointer-events-none absolute top-1/2 -translate-y-1/2 transition-all duration-700 ease-in-out"
-            style={{
-              left: `${(activeWord / words.length) * 100}%`,
-            }}
-          >
-            <div className="relative h-20 w-20 rounded-full border-[4px] border-amber-700/90 bg-white/10 shadow-[0_0_25px_rgba(16,185,129,0.85)] backdrop-blur-sm">
-              <div className="absolute inset-1 rounded-full border border-emerald-300/40" />
-            </div>
-            <span className="absolute -right-6 -bottom-3 block h-6 w-16 rotate-45 rounded-full bg-gradient-to-br from-amber-700 via-amber-800 to-amber-900 shadow-[0_4px_10px_rgba(0,0,0,0.4)]" />
-            <span className="absolute -right-6 -bottom-3 block h-6 w-3 rotate-45 rounded-l-full bg-amber-950/60" />
+                key={i}
+                className="rain-drop"
+                style={{
+                  left: `${(i * 100) / 34}%`,
+                  animationDelay: `${(i % 8) * 0.35}s`,
+                  animationDuration: `${3 + (i % 6) * 0.5}s`,
+                }}
+              />
+            ))}
           </div>
-        </div>
 
-        {/* rain CSS */}
-        <style
-          dangerouslySetInnerHTML={{
+          {/* words */}
+          <div className="relative flex flex-wrap items-center justify-center gap-3 text-center font-display text-3xl font-extrabold tracking-tight sm:text-4xl md:text-5xl">
+            {words.map((word, wi) => {
+              const isActive = wi === activeWord;
+              const isCom = word.includes(".com");
+              const isBrand = word.includes("Bechedaw");
+              return (
+                <span
+                  key={`${word}-${wi}`}
+                  className={`relative inline-block transition-all duration-500 ${
+                    isActive
+                      ? "scale-110 text-emerald-600 dark:text-emerald-300 drop-shadow-[0_0_18px_rgba(16,185,129,0.95)]"
+                      : isCom
+                      ? "text-teal-700 dark:text-teal-300 opacity-80"
+                      : isBrand
+                      ? "text-emerald-700 dark:text-emerald-400 opacity-80"
+                      : "text-slate-800 dark:text-slate-200 opacity-80"
+                  }`}
+                >
+                  {word}
+                </span>
+              );
+            })}
+
+            {/* Professional Magnifying Glass */}
+            <div
+              className="pointer-events-none absolute top-1/2 -translate-y-1/2 transition-all duration-700 ease-in-out"
+              style={{ left: `${(activeWord / words.length) * 100}%` }}
+            >
+              <div className="relative h-24 w-24 rounded-full border-[5px] border-slate-300/90 bg-white/40 shadow-[0_0_30px_rgba(16,185,129,0.9)] backdrop-blur-[1px] dark:border-slate-500/90 dark:bg-white/10">
+                <div className="absolute inset-1.5 rounded-full border border-white/70 dark:border-white/20" />
+                <div className="absolute left-2 top-2 h-4 w-4 rounded-full bg-white/70 blur-[2px]" />
+              </div>
+              <span className="absolute -right-8 -bottom-4 block h-4 w-16 rotate-45 rounded-full bg-gradient-to-br from-slate-300 via-slate-400 to-slate-600 shadow-[0_4px_10px_rgba(0,0,0,0.35)]" />
+            </div>
+          </div>
+
+          {/* rain CSS */}
+          <style dangerouslySetInnerHTML={{
             __html: `
               .rain-drop {
                 position: absolute;
                 top: -20%;
                 width: 2px;
-                height: 16px;
+                height: 18px;
                 border-radius: 9999px;
-                background: linear-gradient(to bottom, rgba(16,185,129,0.0), rgba(16,185,129,0.8), rgba(16,185,129,0.0));
-                animation-name: rainFall;
+                transform: rotate(18deg);
+                background: linear-gradient(to bottom, rgba(239,68,68,0.0), rgba(239,68,68,0.85), rgba(239,68,68,0.0));
+                animation-name: rainTilt;
                 animation-timing-function: linear;
                 animation-iteration-count: infinite;
-                opacity: 0.7;
+                opacity: 0.75;
               }
-              @keyframes rainFall {
-                0%   { transform: translateY(-10%); opacity: 0; }
+              .dark .rain-drop {
+                background: linear-gradient(to bottom, rgba(16,185,129,0.0), rgba(16,185,129,0.9), rgba(16,185,129,0.0));
+              }
+              @keyframes rainTilt {
+                0%   { transform: translateY(-10%) translateX(0) rotate(18deg); opacity: 0; }
                 15%  { opacity: 0.9; }
-                50%  { transform: translateY(120%); opacity: 0.85; }
-                100% { transform: translateY(240%); opacity: 0; }
+                50%  { transform: translateY(120%) translateX(-14px) rotate(18deg); opacity: 0.85; }
+                100% { transform: translateY(240%) translateX(14px) rotate(18deg); opacity: 0; }
               }
             `,
-          }}
-        />
+          }} />
+        </div>
       </div>
     </section>
   );
@@ -231,12 +218,8 @@ export default function HomePage() {
 
   useEffect(() => {
     Promise.all([
-      apiGet<{ data: Listing[] }>("/api/listings?limit=8&sort=newest")
-        .then((r) => r.data)
-        .catch(() => []),
-      apiGet<{ data: Category[] }>("/api/categories")
-        .then((r) => r.data)
-        .catch(() => []),
+      apiGet<{ data: Listing[] }>("/api/listings?limit=8&sort=newest").then((r) => r.data).catch(() => []),
+      apiGet<{ data: Category[] }>("/api/categories").then((r) => r.data).catch(() => []),
       apiGet<{ data: any[] }>("/api/reviews?limit=3")
         .then((r) =>
           (r.data || []).map((x: any) => ({
@@ -264,16 +247,11 @@ export default function HomePage() {
 
   return (
     <main>
-      <style
-        dangerouslySetInnerHTML={{
-          __html: `
-            @keyframes becBorderSpin {
-              from { transform: rotate(0deg); }
-              to { transform: rotate(360deg); }
-            }
-          `,
-        }}
-      />
+      <style dangerouslySetInnerHTML={{
+        __html: `
+          @keyframes becBorderSpin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+        `,
+      }} />
 
       {/* Marquee Slider */}
       <ProductMarquee listings={listings} categories={categories} />
@@ -341,9 +319,7 @@ export default function HomePage() {
                       onClick={() => setSlideIdx(idx)}
                       aria-label={`Show slide ${idx + 1}`}
                       className={`h-2 rounded-full transition-all duration-300 ${
-                        idx === slideIdx
-                          ? "w-6 bg-emerald-400 shadow-[0_0_8px_rgba(16,185,129,0.9)]"
-                          : "w-2 bg-white/70 hover:bg-white"
+                        idx === slideIdx ? "w-6 bg-emerald-400 shadow-[0_0_8px_rgba(16,185,129,0.9)]" : "w-2 bg-white/70 hover:bg-white"
                       }`}
                     />
                   ))}
