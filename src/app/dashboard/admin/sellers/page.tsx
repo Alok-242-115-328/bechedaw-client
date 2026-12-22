@@ -4,6 +4,17 @@ import { DashboardShell } from "@/components/layout/DashboardShell";
 import { apiGet, apiPatch } from "@/lib/api";
 import toast from "react-hot-toast";
 
+const DOTS = [
+  { angle: 0, color: "#10b981", delay: "0s" },
+  { angle: 45, color: "#06b6d4", delay: "0.12s" },
+  { angle: 90, color: "#38bdf8", delay: "0.24s" },
+  { angle: 135, color: "#0ea5e9", delay: "0.36s" },
+  { angle: 180, color: "#10b981", delay: "0.48s" },
+  { angle: 225, color: "#22d3ee", delay: "0.6s" },
+  { angle: 270, color: "#0284c7", delay: "0.72s" },
+  { angle: 315, color: "#34d399", delay: "0.84s" },
+];
+
 export default function AdminSellerAppsPage() {
   const [apps, setApps] = useState<any[]>([]);
   const [selected, setSelected] = useState<any>(null);
@@ -49,31 +60,49 @@ export default function AdminSellerAppsPage() {
 
   return (
     <DashboardShell role="admin" title="Seller Applications">
+      <style>{`
+        @keyframes dotRingPulse {
+          0%, 100% { transform: translate(-50%, -50%) scale(0.75); opacity: 0.35; }
+          50% { transform: translate(-50%, -50%) scale(1.25); opacity: 1; }
+        }
+      `}</style>
+
       {showLoader && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/55 backdrop-blur-xs"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-xs"
           aria-label="Loading"
         >
-          <div className="flex flex-col items-center gap-3 rounded-2xl border border-slate-200/80 bg-white/95 px-8 py-6 shadow-xl dark:border-slate-800 dark:bg-slate-900/95">
-            <div className="h-12 w-12 animate-spin rounded-full border-4 border-slate-200 border-t-emerald-500 dark:border-slate-700 dark:border-t-emerald-400" />
-            <p className="text-xs font-medium tracking-wide text-slate-600 dark:text-slate-300">
-              Loading Seller Applications...
-            </p>
+          <div className="relative h-14 w-14">
+            {DOTS.map((d) => {
+              const rad = (d.angle * Math.PI) / 180;
+              const radius = 20;
+              const left = `calc(50% + ${Math.cos(rad) * radius}px)`;
+              const top = `calc(50% + ${Math.sin(rad) * radius}px)`;
+              return (
+                <span
+                  key={d.angle}
+                  style={{
+                    left,
+                    top,
+                    backgroundColor: d.color,
+                    animation: `dotRingPulse 1s ease-in-out ${d.delay} infinite`,
+                  }}
+                  className="absolute h-2.5 w-2.5 rounded-full"
+                />
+              );
+            })}
           </div>
         </div>
       )}
 
       <div className="space-y-4">
         {apps.map((a) => (
-          <div
-            key={a._id}
-            className="card rounded-2xl border border-slate-200/80 bg-white/90 p-5 shadow-xs transition hover:border-slate-300 dark:border-slate-800 dark:bg-slate-900/80 dark:hover:border-slate-700"
-          >
-            <div className="flex flex-wrap items-start justify-between gap-4">
+          <div key={a._id} className="card p-5">
+            <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
                 <button
                   onClick={() => openDetails(a._id)}
-                  className="text-base font-semibold text-brand hover:underline"
+                  className="font-semibold text-brand hover:underline"
                 >
                   {a.shopName || a.name || "Applicant"}
                 </button>
@@ -83,10 +112,10 @@ export default function AdminSellerAppsPage() {
                 <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
                   {a.reason}
                 </p>
-                <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
+                <p className="mt-2 text-xs text-slate-500">
                   Status:{" "}
                   <span
-                    className={`rounded-full px-2.5 py-0.5 font-medium capitalize ${badge(
+                    className={`rounded-full px-2 py-0.5 font-medium capitalize ${badge(
                       a.status
                     )}`}
                   >
@@ -94,16 +123,16 @@ export default function AdminSellerAppsPage() {
                   </span>
                 </p>
               </div>
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="flex flex-wrap gap-2">
                 <button
-                  className="btn-outline inline-flex items-center rounded-lg border border-slate-300 px-3.5 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-100 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
+                  className="btn-outline py-2"
                   onClick={() => openDetails(a._id)}
                 >
                   Details
                 </button>
                 {a.status !== "approved" && (
                   <button
-                    className="btn-primary inline-flex items-center rounded-lg bg-emerald-600 px-3.5 py-2 text-sm font-medium text-white shadow-xs transition hover:bg-emerald-500"
+                    className="btn-primary py-2"
                     onClick={() => review(a._id, "approved")}
                   >
                     Approve
@@ -111,7 +140,7 @@ export default function AdminSellerAppsPage() {
                 )}
                 {a.status !== "approved" && (
                   <button
-                    className="inline-flex items-center rounded-lg border border-rose-300 bg-rose-50 px-3.5 py-2 text-sm font-medium text-rose-700 transition hover:bg-rose-100 dark:border-rose-800/70 dark:bg-rose-950/50 dark:text-rose-300 dark:hover:bg-rose-900/60"
+                    className="btn-outline py-2"
                     onClick={() => review(a._id, "rejected")}
                   >
                     Reject
@@ -122,19 +151,17 @@ export default function AdminSellerAppsPage() {
           </div>
         ))}
         {!apps.length && (
-          <div className="card rounded-2xl border border-slate-200/80 bg-white/90 p-6 text-slate-500 dark:border-slate-800 dark:bg-slate-900/80 dark:text-slate-400">
-            No applications found.
-          </div>
+          <div className="card p-6 text-slate-500">No applications found.</div>
         )}
       </div>
 
       {selected && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-xs"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
           onClick={() => setSelected(null)}
         >
           <div
-            className="card max-h-[85vh] w-full max-w-lg overflow-auto rounded-2xl border border-slate-200/80 bg-white p-6 shadow-xl dark:border-slate-800 dark:bg-slate-900"
+            className="card max-h-[85vh] w-full max-w-lg overflow-auto p-6"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-start justify-between gap-4">
@@ -147,7 +174,7 @@ export default function AdminSellerAppsPage() {
                 </p>
               </div>
               <button
-                className="rounded-lg px-2 py-1 text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 dark:hover:bg-slate-800 dark:hover:text-white"
+                className="text-slate-500 hover:text-slate-900 dark:hover:text-white"
                 onClick={() => setSelected(null)}
                 aria-label="Close"
               >
@@ -194,14 +221,14 @@ export default function AdminSellerAppsPage() {
             </div>
             <div className="mt-6 flex justify-end gap-2">
               <button
-                className="btn-outline rounded-lg border border-slate-300 px-3.5 py-2 text-sm font-medium dark:border-slate-700"
+                className="btn-outline py-2"
                 onClick={() => setSelected(null)}
               >
                 Close
               </button>
               {selected.status !== "approved" && (
                 <button
-                  className="btn-primary rounded-lg bg-emerald-600 px-3.5 py-2 text-sm font-medium text-white hover:bg-emerald-500"
+                  className="btn-primary py-2"
                   onClick={() => review(selected._id, "approved")}
                 >
                   Approve
@@ -209,7 +236,7 @@ export default function AdminSellerAppsPage() {
               )}
               {selected.status !== "approved" && (
                 <button
-                  className="rounded-lg border border-rose-300 bg-rose-50 px-3.5 py-2 text-sm font-medium text-rose-700 hover:bg-rose-100 dark:border-rose-800/70 dark:bg-rose-950/50 dark:text-rose-300"
+                  className="btn-outline py-2"
                   onClick={() => review(selected._id, "rejected")}
                 >
                   Reject
