@@ -91,7 +91,7 @@ function ProductMarquee({ listings, categories }: { listings: Listing[]; categor
 
 // ===== Glowing Brand — tilted magnifier with handle (black in light / blue in dark) =====
 // ===== Glowing Brand — tilted magnifier with handle (black in light / blue in dark) =====
-// ===== Glowing Brand — local banner image + rotating bluish border + compact right-corner magnifier =====
+// ===== Glowing Brand — local banner image + top-right responsive magnifier =====
 function GlowingBrand() {
   const brand = "Bechedaw.com";
   const rest = " Trusted Community Marketplace";
@@ -118,35 +118,36 @@ function GlowingBrand() {
 
   const arcLiftPx = isScanning
     ? 0
-    : -Math.sin(returnProgress * Math.PI) * 18;
+    : -Math.sin(returnProgress * Math.PI) * 14;
 
   return (
-    <section className="container-shell py-8 sm:py-10">
-      {/* Outer rotating bluish sparking border */}
+    <section className="container-shell py-6 sm:py-10">
+      {/* Outer rotating bluish sparking border — kept unchanged */}
       <div className="relative overflow-hidden rounded-2xl p-[2.5px] shadow-[0_0_24px_rgba(56,189,248,0.28)]">
         <div
           aria-hidden="true"
           className="bec-border-spinner pointer-events-none absolute -inset-[120%]"
         />
 
-        {/* Main photo box */}
-        <div className="relative h-[260px] w-full overflow-hidden rounded-[14px] bg-slate-950 sm:h-[340px] md:h-[400px]">
+        {/* Main photo box — responsive height so mobile fits cleanly */}
+        <div className="relative h-[220px] w-full overflow-hidden rounded-[14px] bg-slate-950 sm:h-[340px] md:h-[420px]">
           <img
             src="/images/bechedaw-trust-banner.jpg"
             alt="Bechedaw.com Admin Protected Marketplace"
             className="h-full w-full object-cover object-center"
           />
 
-          {/* Subtle vignette for clear right-corner readability */}
+          {/* Subtle top-right scrim so the floating magnifier box reads crisply */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 bg-gradient-to-tl from-slate-950/70 via-transparent to-transparent"
+            className="pointer-events-none absolute inset-0 bg-gradient-to-bl from-slate-950/60 via-transparent to-transparent"
           />
 
-          {/* Compact magnifying-glass animation pinned to the right corner */}
-          <div className="absolute bottom-4 right-4 z-20 max-w-[90%] sm:bottom-5 sm:right-5">
-            <div className="relative rounded-xl border border-emerald-300/60 bg-slate-50/92 px-3 py-2 shadow-xl backdrop-blur-md dark:border-emerald-500/40 dark:bg-slate-950/90 sm:px-4 sm:py-2.5">
-              <div className="relative inline-block whitespace-nowrap font-display text-[11px] font-extrabold tracking-tight sm:text-sm md:text-base">
+          {/* Compact magnifying-glass animation pinned to TOP-RIGHT of the photo */}
+          <div className="absolute right-2.5 top-2.5 z-20 max-w-[calc(100%-1.25rem)] sm:right-5 sm:top-5 sm:max-w-[82%]">
+            <div className="relative rounded-xl border border-emerald-300/60 bg-slate-50/92 px-2 py-1.5 shadow-xl backdrop-blur-md dark:border-emerald-500/40 dark:bg-slate-950/90 sm:px-4 sm:py-2.5">
+              <div className="relative inline-block whitespace-nowrap font-display text-[9px] font-extrabold tracking-tight sm:text-sm md:text-base">
+                {/* 1) Base text */}
                 <div className="select-none">
                   <span className="bec-brand-pulse text-emerald-600 dark:text-emerald-400">
                     {brand}
@@ -156,18 +157,19 @@ function GlowingBrand() {
                   </span>
                 </div>
 
+                {/* 2) Magnified layer strictly inside the compact lens */}
                 <div
                   aria-hidden="true"
                   className="pointer-events-none absolute inset-0 flex items-center justify-center select-none rounded-lg bg-slate-50 dark:bg-slate-950"
                   style={{
                     opacity: isScanning ? 1 : 0,
-                    clipPath: `circle(24px at ${lensLeftPercent}% 50%)`,
+                    clipPath: `circle(20px at ${lensLeftPercent}% 50%)`,
                   }}
                 >
                   <div
                     className="whitespace-nowrap"
                     style={{
-                      transform: "scale(1.32)",
+                      transform: "scale(1.3)",
                       transformOrigin: `${lensLeftPercent}% 50%`,
                     }}
                   >
@@ -180,6 +182,7 @@ function GlowingBrand() {
                   </div>
                 </div>
 
+                {/* 3) Compact Magnifying Glass */}
                 <div
                   aria-hidden="true"
                   className="lens-wrap pointer-events-none absolute"
@@ -191,7 +194,7 @@ function GlowingBrand() {
                 >
                   <svg
                     viewBox="0 0 140 140"
-                    className="h-12 w-12 overflow-visible drop-shadow-[0_8px_14px_rgba(15,23,42,0.45)] sm:h-16 sm:w-16"
+                    className="h-9 w-9 overflow-visible drop-shadow-[0_8px_14px_rgba(15,23,42,0.45)] sm:h-14 sm:w-14"
                   >
                     <defs>
                       <radialGradient id="becGlassFill" cx="35%" cy="30%" r="70%">
