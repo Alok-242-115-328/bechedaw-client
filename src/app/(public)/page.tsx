@@ -91,34 +91,39 @@ function ProductMarquee({ listings, categories }: { listings: Listing[]; categor
 
 // ===== Glowing Brand — tilted magnifier with handle (black in light / blue in dark) =====
 // ===== Glowing Brand — tilted magnifier with handle (black in light / blue in dark) =====
-// ===== Glowing Brand — tilted magnifier with handle (black in light / blue in dark) =====
+// ===== Glowing Brand — true clip-path magnifying glass (black handle in light / blue in dark) =====
 function GlowingBrand() {
   const brand = "Bechedaw.com";
   const rest = " Trusted Community Marketplace";
-  const chars = rest.split("");
   const [step, setStep] = useState(0);
 
-  const totalSteps = chars.length + 8;
+  const scanSteps = 60;
+  const returnSteps = 22;
+  const totalSteps = scanSteps + returnSteps;
 
   useEffect(() => {
     const t = setInterval(() => {
       setStep((prev) => (prev + 1) % totalSteps);
-    }, 150);
+    }, 65);
     return () => clearInterval(t);
   }, [totalSteps]);
 
-  const isScanning = step < chars.length;
-  const scanProgress = isScanning ? step / Math.max(1, chars.length - 1) : 1;
-  const returnIndex = isScanning ? 0 : step - chars.length;
-  const returnProgress = isScanning ? 0 : returnIndex / 7;
+  const isScanning = step < scanSteps;
+  const scanProgress = isScanning ? step / (scanSteps - 1) : 1;
+  const returnProgress = isScanning ? 0 : (step - scanSteps) / (returnSteps - 1);
 
+  // Starts at 0% (right on "B" of Bechedaw.com) and goes all the way to 100%
   const lensLeftPercent = isScanning
-    ? 22 + scanProgress * 72
-    : 94 - returnProgress * 72;
+    ? scanProgress * 100
+    : (1 - returnProgress) * 100;
 
+  // Stays on the text line while scanning; arcs smoothly upward inside the board on return
   const arcLiftPx = isScanning
-    ? -Math.sin(scanProgress * Math.PI) * 8
-    : -8 - Math.sin(returnProgress * Math.PI) * 38;
+    ? 0
+    : -Math.sin(returnProgress * Math.PI) * 44;
+
+  // Only show the zoomed layer inside the glass while scanning across the text
+  const showZoom = isScanning;
 
   return (
     <section className="container-shell py-10">
@@ -127,42 +132,45 @@ function GlowingBrand() {
         <div className="pointer-events-none absolute -inset-5 rounded-[26px] bg-emerald-400/25 blur-2xl dark:bg-emerald-500/25" />
         <div className="pointer-events-none absolute -inset-9 rounded-[34px] bg-emerald-300/20 blur-3xl dark:bg-emerald-400/20" />
 
-        <div className="relative overflow-hidden rounded-2xl border border-emerald-500/40 bg-gradient-to-br from-emerald-200 via-emerald-100 to-teal-200 px-4 py-14 shadow-[0_18px_50px_rgba(6,78,59,0.3)] dark:from-emerald-950/90 dark:via-slate-950 dark:to-teal-950/90 sm:px-6 sm:py-16">
+        <div className="relative overflow-hidden rounded-2xl border border-emerald-500/40 bg-gradient-to-br from-emerald-200 via-emerald-100 to-teal-200 px-4 py-16 shadow-[0_18px_50px_rgba(6,78,59,0.3)] dark:from-emerald-950/90 dark:via-slate-950 dark:to-teal-950/90 sm:px-8 sm:py-20">
           <div className="relative flex items-center justify-center">
-            <div className="relative inline-flex flex-wrap items-center justify-center gap-x-0.5 font-display text-lg font-extrabold tracking-tight sm:flex-nowrap sm:text-2xl md:text-3xl">
-              {/* Bechedaw.com — always glowing green */}
-              <span className="bec-brand-pulse inline-block whitespace-nowrap text-xl text-emerald-600 dark:text-emerald-400 sm:text-2xl md:text-3xl">
-                {brand}
-              </span>
+            <div className="relative inline-block whitespace-nowrap font-display text-lg font-extrabold tracking-tight sm:text-2xl md:text-3xl">
+              {/* 1) Base text — completely static, never scales from underneath */}
+              <div className="select-none">
+                <span className="bec-brand-pulse text-xl text-emerald-600 dark:text-emerald-400 sm:text-2xl md:text-3xl">
+                  {brand}
+                </span>
+                <span className="text-slate-700 dark:text-slate-300">
+                  {rest}
+                </span>
+              </div>
 
-              {/* rest letters — wave magnification around lens center */}
-              <span className="inline-flex flex-wrap items-center justify-center">
-                {chars.map((ch, i) => {
-                  const dist = isScanning ? Math.abs(i - step) : 999;
-                  const active = isScanning && dist <= 1;
-                  const near = isScanning && dist === 2;
+              {/* 2) Magnified layer — ONLY visible strictly inside the round glass lens */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 select-none transition-opacity duration-150"
+                style={{
+                  opacity: showZoom ? 1 : 0,
+                  clipPath: `circle(44px at ${lensLeftPercent}% 50%)`,
+                }}
+              >
+                <div
+                  className="whitespace-nowrap"
+                  style={{
+                    transform: "scale(1.42)",
+                    transformOrigin: `${lensLeftPercent}% 50%`,
+                  }}
+                >
+                  <span className="bec-brand-pulse text-xl text-emerald-500 dark:text-emerald-300 sm:text-2xl md:text-3xl">
+                    {brand}
+                  </span>
+                  <span className="text-slate-950 dark:text-white">
+                    {rest}
+                  </span>
+                </div>
+              </div>
 
-                  return (
-                    <span
-                      key={i}
-                      className={`inline-block transition-all duration-150 ${
-                        ch === " "
-                          ? "w-1.5 sm:w-2"
-                          : active
-                          ? "scale-[1.48] -translate-y-1 text-slate-950 drop-shadow-[0_0_10px_rgba(255,255,255,0.85)] dark:text-white"
-                          : near
-                          ? "scale-[1.18] -translate-y-0.5 text-slate-800 dark:text-slate-100"
-                          : "text-slate-700 dark:text-slate-300"
-                      }`}
-                      style={{ transformOrigin: "center bottom" }}
-                    >
-                      {ch}
-                    </span>
-                  );
-                })}
-              </span>
-
-              {/* Magnifying Glass — tilted lens + collar + handle (inside board, no extra dots) */}
+              {/* 3) Magnifying Glass — tilted lens + collar + handle */}
               <div
                 aria-hidden="true"
                 className="lens-wrap pointer-events-none absolute"
@@ -178,9 +186,9 @@ function GlowingBrand() {
                 >
                   <defs>
                     <radialGradient id="becGlassFill" cx="35%" cy="30%" r="70%">
-                      <stop offset="0%" stopColor="#e0f2fe" stopOpacity="0.65" />
-                      <stop offset="55%" stopColor="#7dd3fc" stopOpacity="0.28" />
-                      <stop offset="100%" stopColor="#38bdf8" stopOpacity="0.14" />
+                      <stop offset="0%" stopColor="#e0f2fe" stopOpacity="0.45" />
+                      <stop offset="55%" stopColor="#7dd3fc" stopOpacity="0.18" />
+                      <stop offset="100%" stopColor="#38bdf8" stopOpacity="0.08" />
                     </radialGradient>
                     <linearGradient id="becRimGrad" x1="0%" y1="0%" x2="100%" y2="100%">
                       <stop offset="0%" stopColor="#cbd5e1" />
@@ -224,7 +232,7 @@ function GlowingBrand() {
                     <path
                       d="M 32 45 A 32 32 0 0 1 62 28"
                       fill="none"
-                      stroke="rgba(255,255,255,0.78)"
+                      stroke="rgba(255,255,255,0.72)"
                       strokeWidth="4"
                       strokeLinecap="round"
                     />
@@ -239,7 +247,7 @@ function GlowingBrand() {
               __html: `
                 @keyframes becBrandPulse {
                   0%, 100% {
-                    filter: drop-shadow(0 0 10px rgba(16, 185, 129, 0.75));
+                    filter: drop-shadow(0 0 10px rgba(16, 185, 129, 0.78));
                   }
                   50% {
                     filter: drop-shadow(0 0 22px rgba(16, 185, 129, 1));
@@ -249,7 +257,7 @@ function GlowingBrand() {
                   animation: becBrandPulse 2.2s ease-in-out infinite;
                 }
                 .lens-wrap {
-                  transition: left 0.15s linear, top 0.15s linear;
+                  transition: left 0.065s linear, top 0.065s linear;
                   z-index: 30;
                 }
               `,
