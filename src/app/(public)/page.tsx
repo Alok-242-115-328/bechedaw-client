@@ -91,14 +91,11 @@ function ProductMarquee({ listings, categories }: { listings: Listing[]; categor
 
 // ===== Glowing Brand — tilted magnifier with handle (black in light / blue in dark) =====
 // ===== Glowing Brand — tilted magnifier with handle (black in light / blue in dark) =====
-// ===== Glowing Brand — rotating bluish border + photo backdrop + compact right-corner magnifier =====
+// ===== Glowing Brand — local banner image + rotating bluish border + compact right-corner magnifier =====
 function GlowingBrand() {
   const brand = "Bechedaw.com";
   const rest = " Trusted Community Marketplace";
   const [step, setStep] = useState(0);
-  const [imgSrc, setImgSrc] = useState(
-    "https://kommodo.ai/i/aBc8bGhDQ7sqd5cwydtX"
-  );
 
   const scanSteps = 92;
   const returnSteps = 26;
@@ -125,37 +122,31 @@ function GlowingBrand() {
 
   return (
     <section className="container-shell py-8 sm:py-10">
-      {/* Outer rotating bluish sparking border — kept unchanged */}
+      {/* Outer rotating bluish sparking border */}
       <div className="relative overflow-hidden rounded-2xl p-[2.5px] shadow-[0_0_24px_rgba(56,189,248,0.28)]">
         <div
           aria-hidden="true"
           className="bec-border-spinner pointer-events-none absolute -inset-[120%]"
         />
 
-        {/* Main photo box (water-level animation removed) */}
-        <div className="relative min-h-[240px] overflow-hidden rounded-[14px] bg-slate-900 sm:min-h-[340px] md:min-h-[400px]">
+        {/* Main photo box */}
+        <div className="relative h-[260px] w-full overflow-hidden rounded-[14px] bg-slate-950 sm:h-[340px] md:h-[400px]">
           <img
-            src={imgSrc}
+            src="/images/bechedaw-trust-banner.jpg"
             alt="Bechedaw.com Admin Protected Marketplace"
-            onError={() => {
-              if (imgSrc !== "/images/bechedaw-trust-banner.jpg") {
-                setImgSrc("/images/bechedaw-trust-banner.jpg");
-              }
-            }}
             className="h-full w-full object-cover object-center"
           />
 
-          {/* Subtle edge vignette so the right-corner animation stays crystal clear */}
+          {/* Subtle vignette for clear right-corner readability */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 bg-gradient-to-tl from-slate-950/65 via-transparent to-transparent"
+            className="pointer-events-none absolute inset-0 bg-gradient-to-tl from-slate-950/70 via-transparent to-transparent"
           />
 
-          {/* Compact magnifying-glass animation pinned to the right corner of the photo */}
-          <div className="absolute bottom-3 right-3 z-20 max-w-[92%] sm:bottom-5 sm:right-5 sm:max-w-[78%]">
-            <div className="relative rounded-xl border border-emerald-300/60 bg-slate-50/92 px-2.5 py-2 shadow-xl backdrop-blur-md dark:border-emerald-500/40 dark:bg-slate-950/90 sm:px-4 sm:py-2.5">
-              <div className="relative inline-block whitespace-nowrap font-display text-[10px] font-extrabold tracking-tight sm:text-sm md:text-base">
-                {/* 1) Base text */}
+          {/* Compact magnifying-glass animation pinned to the right corner */}
+          <div className="absolute bottom-4 right-4 z-20 max-w-[90%] sm:bottom-5 sm:right-5">
+            <div className="relative rounded-xl border border-emerald-300/60 bg-slate-50/92 px-3 py-2 shadow-xl backdrop-blur-md dark:border-emerald-500/40 dark:bg-slate-950/90 sm:px-4 sm:py-2.5">
+              <div className="relative inline-block whitespace-nowrap font-display text-[11px] font-extrabold tracking-tight sm:text-sm md:text-base">
                 <div className="select-none">
                   <span className="bec-brand-pulse text-emerald-600 dark:text-emerald-400">
                     {brand}
@@ -165,7 +156,6 @@ function GlowingBrand() {
                   </span>
                 </div>
 
-                {/* 2) Magnified layer strictly inside the compact lens */}
                 <div
                   aria-hidden="true"
                   className="pointer-events-none absolute inset-0 flex items-center justify-center select-none rounded-lg bg-slate-50 dark:bg-slate-950"
@@ -190,7 +180,6 @@ function GlowingBrand() {
                   </div>
                 </div>
 
-                {/* 3) Compact Magnifying Glass */}
                 <div
                   aria-hidden="true"
                   className="lens-wrap pointer-events-none absolute"
