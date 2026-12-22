@@ -4,43 +4,12 @@
 
 :root { color-scheme: light; }
 .dark { color-scheme: dark; }
-
-body {
-  @apply bg-slate-100 text-ink font-body antialiased dark:bg-slate-950 dark:text-slate-100;
-}
-
-body {
-  background-image:
-    radial-gradient(900px 420px at 10% -10%, rgba(16, 185, 129, 0.10), transparent 60%),
-    radial-gradient(700px 360px at 90% 0%, rgba(20, 184, 166, 0.08), transparent 60%);
-}
-
-.dark body {
-  background-image:
-    radial-gradient(900px 420px at 10% -10%, rgba(16, 185, 129, 0.10), transparent 60%),
-    radial-gradient(700px 360px at 90% 0%, rgba(20, 184, 166, 0.08), transparent 60%);
-}
-
-.container-shell {
-  @apply mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8;
-}
-
-.card {
-  @apply rounded-2xl bg-slate-50/95 shadow-soft border border-emerald-100/80 dark:bg-slate-900/95 dark:border-emerald-900/30 transition-shadow duration-200 hover:shadow-md;
-}
-
-.btn-primary {
-  @apply inline-flex items-center justify-center rounded-xl bg-brand px-5 py-3 text-sm font-semibold text-white hover:bg-brand-dark transition disabled:opacity-60;
-}
-
-.btn-outline {
-  @apply inline-flex items-center justify-center rounded-xl border border-emerald-200/80 px-5 py-3 text-sm font-semibold text-ink hover:bg-emerald-50/60 transition dark:text-slate-100 dark:border-emerald-800/60 dark:hover:bg-emerald-950/30;
-}
-
-.input {
-  @apply w-full rounded-xl border border-slate-300 bg-slate-50 px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500/60 dark:bg-slate-950 dark:border-slate-700 dark:text-slate-100;
-}
-
-.label {
-  @apply mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300;
-}
+body { @apply bg-sand text-ink font-body antialiased dark:bg-slate-950 dark:text-slate-100; }
+body { background-image: radial-gradient(900px 420px at 10% -10%, rgba(16,185,129,0.10), transparent 60%), radial-gradient(700px 360px at 90% 0%, rgba(20,184,166,0.08), transparent 60%); }
+.dark body { background-image: radial-gradient(900px 420px at 10% -10%, rgba(16,185,129,0.10), transparent 60%), radial-gradient(700px 360px at 90% 0%, rgba(20,184,166,0.08), transparent 60%); }
+.container-shell { @apply mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8; }
+.card { @apply rounded-2xl bg-white shadow-soft border border-emerald-100/80 dark:bg-slate-900/95 dark:border-emerald-900/30 transition-shadow duration-200 hover:shadow-md; }
+.btn-primary { @apply inline-flex items-center justify-center rounded-xl bg-brand px-5 py-3 text-sm font-semibold text-white hover:bg-brand-dark transition disabled:opacity-60; }
+.btn-outline { @apply inline-flex items-center justify-center rounded-xl border border-emerald-200/80 px-5 py-3 text-sm font-semibold text-ink hover:bg-emerald-50/60 transition dark:text-slate-100 dark:border-emerald-800/60 dark:hover:bg-emerald-950/30; }
+.input { @apply w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500/60 dark:bg-slate-950 dark:border-slate-700 dark:text-slate-100; }
+.label { @apply mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300; }

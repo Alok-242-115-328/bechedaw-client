@@ -61,6 +61,109 @@ const fallbackTestimonials = [
 const CARD_STYLE =
   "border border-emerald-500/40 bg-white/95 shadow-[0_12px_30px_rgba(6,78,59,0.14)] transition-all duration-300 hover:border-emerald-500/80 hover:shadow-[0_16px_38px_rgba(16,185,129,0.22)] dark:border-emerald-500/30 dark:bg-slate-900/90 dark:shadow-[0_12px_30px_rgba(0,0,0,0.45)]";
 
+// ===== NEW 1: Continuous Marquee Slider (Navbar-এর ঠিক নিচে) =====
+function ProductMarquee({ listings, categories }: { listings: Listing[]; categories: Category[] }) {
+  const items = listings.slice(0, 4).map((l: any) => ({
+    photo: l.images?.[0] || l.photo || "",
+    category: l.category?.name || l.categoryId?.name || categories[0]?.name || "Featured",
+    title: l.title,
+  }));
+
+  const source = items.length
+    ? items
+    : [
+        { photo: "https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=200&q=60", category: "Electronics", title: "Gadgets" },
+        { photo: "https://images.unsplash.com/photo-1555041469-a586c61ea9bc?w=200&q=60", category: "Furniture", title: "Home" },
+        { photo: "https://images.unsplash.com/photo-1441986300917-64674bd600d8?w=200&q=60", category: "Fashion", title: "Style" },
+        { photo: "https://images.unsplash.com/photo-1544947950-fa07a98d237f?w=200&q=60", category: "Books", title: "Reading" },
+      ];
+
+  const loop = [...source, ...source, ...source];
+
+  return (
+    <div className="relative overflow-hidden border-y border-emerald-500/30 bg-gradient-to-r from-emerald-50 via-white to-teal-50 py-2 dark:from-emerald-950/40 dark:via-slate-950 dark:to-teal-950/40">
+      <div className="marquee-track flex w-max items-center gap-5">
+        {loop.map((it, i) => (
+          <div
+            key={i}
+            className="flex shrink-0 items-center gap-2 rounded-full border border-emerald-500/30 bg-white/85 px-3 py-1 shadow-sm dark:bg-slate-900/70"
+          >
+            <img
+              src={it.photo}
+              alt={it.title}
+              className="h-8 w-8 rounded-md object-cover"
+              loading="lazy"
+            />
+            <div className="flex flex-col leading-tight">
+              <span className="text-[11px] font-bold text-emerald-700 dark:text-emerald-300">
+                {it.title}
+              </span>
+              <span className="text-[10px] text-slate-600 dark:text-slate-400">
+                from {it.category} • Admin Protected
+              </span>
+            </div>
+            <span className="ml-1 h-1.5 w-1.5 rounded-full bg-emerald-500" />
+          </div>
+        ))}
+      </div>
+      <style dangerouslySetInnerHTML={{
+        __html: `
+          .marquee-track { animation: marqueeScroll 28s linear infinite; }
+          @keyframes marqueeScroll {
+            from { transform: translateX(0); }
+            to { transform: translateX(-33.333%); }
+          }
+        `,
+      }} />
+    </div>
+  );
+}
+
+// ===== NEW 2: Glowing Brand Animation (Hero-এর পরে, Featured Listings-এর আগে) =====
+function GlowingBrand() {
+  const words = ["Bechedaw", ".com", "Trusted", "Community", "Marketplace"];
+  const [idx, setIdx] = useState(0);
+
+  useEffect(() => {
+    const t = setInterval(() => setIdx((p) => (p + 1) % words.length), 1200);
+    return () => clearInterval(t);
+  }, []);
+
+  return (
+    <section className="container-shell py-10">
+      <div className="relative flex items-center justify-center overflow-hidden rounded-2xl border border-emerald-500/30 bg-gradient-to-r from-emerald-50 via-white to-teal-50 px-6 py-8 dark:from-emerald-950/40 dark:via-slate-950 dark:to-teal-950/40">
+        <div className="pointer-events-none absolute inset-0 opacity-40">
+          <div className="absolute -top-10 left-1/4 h-40 w-40 rounded-full bg-emerald-300/30 blur-3xl" />
+          <div className="absolute -bottom-10 right-1/4 h-40 w-40 rounded-full bg-teal-300/30 blur-3xl" />
+        </div>
+        <div className="relative flex flex-wrap items-center justify-center gap-1 text-center font-display text-2xl font-extrabold tracking-tight sm:text-3xl">
+          {words.map((w, i) => {
+            const isCom = w === ".com";
+            const isBrand = w === "Bechedaw";
+            const active = i === idx;
+            return (
+              <span
+                key={w}
+                className={`inline-block transition-all duration-500 ${
+                  active ? "scale-110 drop-shadow-[0_0_12px_rgba(16,185,129,0.9)]" : "scale-100 opacity-80"
+                } ${
+                  isCom
+                    ? "text-teal-600 dark:text-teal-300"
+                    : isBrand
+                    ? "text-emerald-600 dark:text-emerald-400"
+                    : "text-slate-800 dark:text-slate-200"
+                }`}
+              >
+                {w}
+              </span>
+            );
+          })}
+        </div>
+      </div>
+    </section>
+  );
+}
+
 export default function HomePage() {
   const { sellerBlocked, guardSellerAction } = useRoleGuards();
   const [listings, setListings] = useState<Listing[]>([]);
@@ -95,7 +198,6 @@ export default function HomePage() {
       .finally(() => setLoading(false));
   }, []);
 
-  // Auto-sliding banner photos
   useEffect(() => {
     const timer = setInterval(() => {
       setSlideIdx((prev) => (prev + 1) % heroSlides.length);
@@ -115,6 +217,9 @@ export default function HomePage() {
           `,
         }}
       />
+
+      {/* ✅ NEW: Marquee Slider — Navbar-এর ঠিক নিচে */}
+      <ProductMarquee listings={listings} categories={categories} />
 
       {/* Hero Section */}
       <section className="relative overflow-hidden bg-[radial-gradient(ellipse_at_top_left,_rgba(209,250,229,0.58),_rgba(250,250,249,0.38)_45%,_transparent_100%)] dark:bg-[radial-gradient(ellipse_at_top_left,_rgba(16,185,129,0.16),_rgba(2,6,23,0.55)_45%,_transparent_100%)]">
@@ -160,14 +265,12 @@ export default function HomePage() {
             </div>
           </motion.div>
 
-          {/* Auto-sliding Banner Photos with Rotating Green + Blue Border */}
           <motion.div
             initial={{ opacity: 0, scale: 0.98 }}
             animate={{ opacity: 1, scale: 1 }}
             transition={{ duration: 0.5, delay: 0.1 }}
             className="relative"
           >
-            {/* Outer rounded-2xl rotating gradient border frame */}
             <div className="relative overflow-hidden rounded-2xl p-[3px] shadow-[0_18px_45px_rgba(6,78,59,0.28)] dark:shadow-[0_18px_45px_rgba(16,185,129,0.22)]">
               <div
                 aria-hidden="true"
@@ -196,7 +299,6 @@ export default function HomePage() {
                   <div className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-slate-950/60 to-transparent" />
                 </div>
 
-                {/* Slide indicator dots */}
                 <div className="absolute right-5 bottom-5 flex items-center gap-1.5">
                   {heroSlides.map((_, idx) => (
                     <button
@@ -226,6 +328,9 @@ export default function HomePage() {
           </motion.div>
         </div>
       </section>
+
+      {/* ✅ NEW: Glowing Brand Animation — Hero-এর পরে, Featured Listings-এর আগে */}
+      <GlowingBrand />
 
       {/* Featured Listings */}
       <section className="container-shell py-16">
@@ -364,7 +469,7 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* Why choose Bechedaw (Fixed light & dark mode contrast + CTA card visibility) */}
+      {/* Why choose Bechedaw */}
       <section className="border-y border-emerald-500/25 bg-slate-900/92 py-16 text-white backdrop-blur-sm dark:bg-slate-950/88">
         <div className="container-shell grid items-center gap-10 lg:grid-cols-2">
           <div>
@@ -379,31 +484,11 @@ export default function HomePage() {
             </p>
             <div className="mt-8 space-y-4">
               {[
-                {
-                  icon: BadgeCheck,
-                  t: "Verified Sellers",
-                  d: "Seller accounts are reviewed by admins before they can list.",
-                },
-                {
-                  icon: ShieldCheck,
-                  t: "Moderated Listings",
-                  d: "Listings are checked so shoppers see trustworthy items.",
-                },
-                {
-                  icon: Lock,
-                  t: "Secure Payments",
-                  d: "Payments are verified server-side before orders are confirmed.",
-                },
-                {
-                  icon: Star,
-                  t: "Community Reviews",
-                  d: "Real buyer and seller feedback helps you decide with confidence.",
-                },
-                {
-                  icon: Bot,
-                  t: "AI Shopping Assistant",
-                  d: "Ask Bechedaw for real recommendations, categories, and FAQs.",
-                },
+                { icon: BadgeCheck, t: "Verified Sellers", d: "Seller accounts are reviewed by admins before they can list." },
+                { icon: ShieldCheck, t: "Moderated Listings", d: "Listings are checked so shoppers see trustworthy items." },
+                { icon: Lock, t: "Secure Payments", d: "Payments are verified server-side before orders are confirmed." },
+                { icon: Star, t: "Community Reviews", d: "Real buyer and seller feedback helps you decide with confidence." },
+                { icon: Bot, t: "AI Shopping Assistant", d: "Ask Bechedaw for real recommendations, categories, and FAQs." },
               ].map((f) => {
                 const Icon = f.icon;
                 return (
@@ -454,7 +539,6 @@ export default function HomePage() {
         <div className="mt-8 grid gap-6 md:grid-cols-3">
           {testimonials.map((t) => (
             <div key={t.name} className={`card p-6 ${CARD_STYLE}`}>
-              {/* Star rating badge with green border */}
               <div className="mb-3 inline-flex items-center gap-1 rounded-full border border-emerald-500/50 bg-emerald-50/90 px-2.5 py-1 dark:bg-emerald-950/60">
                 {Array.from({ length: 5 }).map((_, i) => (
                   <Star
