@@ -91,11 +91,12 @@ function ProductMarquee({ listings, categories }: { listings: Listing[]; categor
 
 // ===== Glowing Brand — tilted magnifier with handle (black in light / blue in dark) =====
 // ===== Glowing Brand — tilted magnifier with handle (black in light / blue in dark) =====
-// ===== Glowing Brand — local banner image + top-right responsive magnifier =====
+// ===== Glowing Brand — top-right responsive magnifier + safe fallback (no unverified external URL) =====
 function GlowingBrand() {
   const brand = "Bechedaw.com";
   const rest = " Trusted Community Marketplace";
   const [step, setStep] = useState(0);
+  const [imgFailed, setImgFailed] = useState(false);
 
   const scanSteps = 92;
   const returnSteps = 26;
@@ -129,13 +130,33 @@ function GlowingBrand() {
           className="bec-border-spinner pointer-events-none absolute -inset-[120%]"
         />
 
-        {/* Main photo box — responsive height so mobile fits cleanly */}
+        {/* Main photo box */}
         <div className="relative h-[220px] w-full overflow-hidden rounded-[14px] bg-slate-950 sm:h-[340px] md:h-[420px]">
-          <img
-            src="/images/bechedaw-trust-banner.jpg"
-            alt="Bechedaw.com Admin Protected Marketplace"
-            className="h-full w-full object-cover object-center"
-          />
+          {!imgFailed ? (
+            <img
+              src="/images/bechedaw-trust-banner.jpeg"
+              alt="Bechedaw.com Admin Protected Marketplace — Buyer, Admin, Seller"
+              onError={() => setImgFailed(true)}
+              className="h-full w-full object-cover object-center"
+            />
+          ) : (
+            <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-slate-950 via-emerald-950/70 to-slate-900 px-4">
+              <div className="grid w-full max-w-3xl grid-cols-3 items-center gap-2 sm:gap-4">
+                <div className="rounded-xl border border-slate-700/80 bg-slate-900/80 p-3 text-center text-slate-200">
+                  <div className="text-xs font-bold text-sky-300 sm:text-sm">Buyer</div>
+                  <div className="mt-1 text-[10px] text-slate-400 sm:text-xs">Safe Purchase</div>
+                </div>
+                <div className="rounded-xl border border-emerald-400/70 bg-emerald-950/70 p-3 text-center text-white shadow-lg">
+                  <div className="text-xs font-extrabold text-emerald-300 sm:text-base">Admin</div>
+                  <div className="mt-1 text-[10px] text-emerald-100 sm:text-xs">Escrow & Verification</div>
+                </div>
+                <div className="rounded-xl border border-slate-700/80 bg-slate-900/80 p-3 text-center text-slate-200">
+                  <div className="text-xs font-bold text-amber-300 sm:text-sm">Seller</div>
+                  <div className="mt-1 text-[10px] text-slate-400 sm:text-xs">Second-Hand Resale</div>
+                </div>
+              </div>
+            </div>
+          )}
 
           {/* Subtle top-right scrim so the floating magnifier box reads crisply */}
           <div
@@ -147,7 +168,6 @@ function GlowingBrand() {
           <div className="absolute right-2.5 top-2.5 z-20 max-w-[calc(100%-1.25rem)] sm:right-5 sm:top-5 sm:max-w-[82%]">
             <div className="relative rounded-xl border border-emerald-300/60 bg-slate-50/92 px-2 py-1.5 shadow-xl backdrop-blur-md dark:border-emerald-500/40 dark:bg-slate-950/90 sm:px-4 sm:py-2.5">
               <div className="relative inline-block whitespace-nowrap font-display text-[9px] font-extrabold tracking-tight sm:text-sm md:text-base">
-                {/* 1) Base text */}
                 <div className="select-none">
                   <span className="bec-brand-pulse text-emerald-600 dark:text-emerald-400">
                     {brand}
@@ -157,7 +177,6 @@ function GlowingBrand() {
                   </span>
                 </div>
 
-                {/* 2) Magnified layer strictly inside the compact lens */}
                 <div
                   aria-hidden="true"
                   className="pointer-events-none absolute inset-0 flex items-center justify-center select-none rounded-lg bg-slate-50 dark:bg-slate-950"
@@ -182,7 +201,6 @@ function GlowingBrand() {
                   </div>
                 </div>
 
-                {/* 3) Compact Magnifying Glass */}
                 <div
                   aria-hidden="true"
                   className="lens-wrap pointer-events-none absolute"
