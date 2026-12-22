@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { DashboardShell } from "@/components/layout/DashboardShell";
 import { apiGet, apiPatch } from "@/lib/api";
 import toast from "react-hot-toast";
@@ -15,7 +15,12 @@ const DOTS = [
 
 function SixDotSpinner() {
   return (
-    <div className="flex items-center justify-center py-14" aria-label="Loading">
+    <div
+      role="status"
+      aria-live="polite"
+      aria-label="Loading seller applications"
+      className="flex items-center justify-center py-14"
+    >
       <div className="relative h-12 w-12 animate-spin [animation-duration:1.4s]">
         {DOTS.map((d) => (
           <span
@@ -37,35 +42,53 @@ export default function AdminSellerAppsPage() {
   const [apps, setApps] = useState<any[]>([]);
   const [selected, setSelected] = useState<any>(null);
   const [loading, setLoading] = useState(true);
+  const detailsReqRef = useRef(0);
 
-  const load = () =>
+  const closeModal = () => {
+    detailsReqRef.current += 1;
+    setSelected(null);
+  };
+
+  const load = (active = true) =>
     apiGet<{ data: any[] }>("/api/seller-applications")
-      .then((r) => setApps(r.data || []))
+      .then((r) => {
+        if (active) setApps(Array.isArray(r?.data) ? r.data : []);
+      })
       .catch(() => {})
-      .finally(() => setLoading(false));
+      .finally(() => {
+        if (active) setLoading(false);
+      });
 
   useEffect(() => {
-    load();
+    let active = true;
+    load(active);
+    return () => {
+      active = false;
+    };
   }, []);
 
   const review = async (id: string, status: "approved" | "rejected") => {
     try {
       await apiPatch(`/api/seller-applications/${id}/review`, { status });
       toast.success(`Application ${status}`);
-      setSelected(null);
-      load();
+      closeModal();
+      load(true);
     } catch (e: any) {
       toast.error(e.message);
     }
   };
 
   const openDetails = async (id: string) => {
-    const existing = apps.find((item) => item._id === id);
+    const reqId = ++detailsReqRef.current;
+    const existing = apps.find((item) => String(item._id) === String(id));
     if (existing) setSelected(existing);
+
     try {
       const r = await apiGet<{ data: any }>(`/api/seller-applications/${id}`);
+      if (detailsReqRef.current !== reqId) return;
       if (r?.data) setSelected(r.data);
     } catch (e: any) {
+      if (detailsReqRef.current !== reqId) return;
       if (!existing) toast.error(e.message);
     }
   };
@@ -84,7 +107,10 @@ export default function AdminSellerAppsPage() {
       ) : (
         <div className="space-y-4">
           {apps.map((a) => (
-            <div key={a._id} className="card p-5">
+            <div
+              key={a._id}
+              className="card rounded-2xl border border-slate-200/80 p-5 shadow-xs dark:border-slate-800"
+            >
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
                   <button
@@ -111,10 +137,10 @@ export default function AdminSellerAppsPage() {
                     </span>
                   </p>
                 </div>
-                <div className="flex flex-wrap gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <button
                     type="button"
-                    className="btn-outline py-2"
+                    className="whitespace-nowrap rounded-lg border border-slate-300/80 bg-white/70 px-3.5 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800/70 dark:text-slate-200 dark:hover:bg-slate-800"
                     onClick={() => openDetails(a._id)}
                   >
                     Details
@@ -122,7 +148,7 @@ export default function AdminSellerAppsPage() {
                   {a.status !== "approved" && (
                     <button
                       type="button"
-                      className="btn-primary py-2"
+                      className="whitespace-nowrap rounded-lg border border-emerald-500/40 bg-emerald-600 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-emerald-700 dark:bg-emerald-500 dark:hover:bg-emerald-600"
                       onClick={() => review(a._id, "approved")}
                     >
                       Approve
@@ -131,7 +157,7 @@ export default function AdminSellerAppsPage() {
                   {a.status !== "approved" && (
                     <button
                       type="button"
-                      className="rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-red-700"
+                      className="whitespace-nowrap rounded-lg border border-red-500/40 bg-red-600 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-red-700 dark:bg-red-500 dark:hover:bg-red-600"
                       onClick={() => review(a._id, "rejected")}
                     >
                       Reject
@@ -149,11 +175,11 @@ export default function AdminSellerAppsPage() {
 
       {selected && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
-          onClick={() => setSelected(null)}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-xs"
+          onClick={closeModal}
         >
           <div
-            className="card max-h-[85vh] w-full max-w-lg overflow-auto p-6"
+            className="card max-h-[85vh] w-full max-w-lg overflow-auto rounded-2xl border border-slate-200/80 p-6 shadow-xl dark:border-slate-800"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-start justify-between gap-4">
@@ -167,8 +193,8 @@ export default function AdminSellerAppsPage() {
               </div>
               <button
                 type="button"
-                className="text-slate-500 hover:text-slate-900 dark:hover:text-white"
-                onClick={() => setSelected(null)}
+                className="rounded-lg px-2 py-1 text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 dark:hover:bg-slate-800 dark:hover:text-white"
+                onClick={closeModal}
                 aria-label="Close"
               >
                 ✕
@@ -215,15 +241,15 @@ export default function AdminSellerAppsPage() {
             <div className="mt-6 flex justify-end gap-2">
               <button
                 type="button"
-                className="btn-outline py-2"
-                onClick={() => setSelected(null)}
+                className="whitespace-nowrap rounded-lg border border-slate-300/80 bg-white/70 px-4 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800/70 dark:text-slate-200 dark:hover:bg-slate-800"
+                onClick={closeModal}
               >
                 Close
               </button>
               {selected.status !== "approved" && (
                 <button
                   type="button"
-                  className="btn-primary py-2"
+                  className="whitespace-nowrap rounded-lg border border-emerald-500/40 bg-emerald-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-emerald-700 dark:bg-emerald-500 dark:hover:bg-emerald-600"
                   onClick={() => review(selected._id, "approved")}
                 >
                   Approve
@@ -232,7 +258,7 @@ export default function AdminSellerAppsPage() {
               {selected.status !== "approved" && (
                 <button
                   type="button"
-                  className="rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-red-700"
+                  className="whitespace-nowrap rounded-lg border border-red-500/40 bg-red-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-red-700 dark:bg-red-500 dark:hover:bg-red-600"
                   onClick={() => review(selected._id, "rejected")}
                 >
                   Reject
