@@ -88,7 +88,7 @@ function ProductMarquee({ listings, categories }: { listings: Listing[]; categor
 }
 
 // ===== Glowing Brand — single line, full-box tilted rain, roaming professional lens =====
-// ===== Glowing Brand — 2D magnifier with attached handle, clear view, mobile friendly =====
+// ===== Glowing Brand — tilted magnifier with handle (black in light / blue in dark) =====
 function GlowingBrand() {
   const brand = "Bechedaw.com";
   const rest = " Trusted Community Marketplace";
@@ -107,11 +107,10 @@ function GlowingBrand() {
     return () => clearInterval(t);
   }, [dir, rest.length]);
 
-  // লেন্সের নিচে ৪টি অক্ষর (rest-এর মধ্যে)
   const isActive = (i: number) => i >= activeIdx && i < activeIdx + 4;
 
   const progress = activeIdx / Math.max(1, rest.length - 4);
-  const curveY = Math.sin(progress * Math.PI) * 26;
+  const curveY = Math.sin(progress * Math.PI) * 22;
 
   return (
     <section className="container-shell py-10">
@@ -121,15 +120,14 @@ function GlowingBrand() {
         <div className="pointer-events-none absolute -inset-9 rounded-[34px] bg-emerald-300/20 blur-3xl dark:bg-emerald-400/20" />
 
         <div className="relative overflow-hidden rounded-2xl border border-emerald-500/40 bg-gradient-to-br from-emerald-200 via-emerald-100 to-teal-200 px-4 py-10 shadow-[0_18px_50px_rgba(6,78,59,0.3)] dark:from-emerald-950/90 dark:via-slate-950 dark:to-teal-950/90 sm:px-6 sm:py-12">
-          {/* Text */}
           <div className="relative flex items-center justify-center">
             <div className="relative inline-flex flex-wrap items-center justify-center gap-x-0.5 font-display text-lg font-extrabold tracking-tight sm:flex-nowrap sm:text-2xl md:text-3xl">
-              {/* Bechedaw.com — always green glow, bigger than rest */}
+              {/* Bechedaw.com — always green glow, bigger */}
               <span className="inline-block whitespace-nowrap text-xl text-emerald-600 drop-shadow-[0_0_12px_rgba(16,185,129,0.95)] dark:text-emerald-400 sm:text-2xl md:text-3xl">
                 {brand}
               </span>
 
-              {/* rest — mobile 2nd line, active 4 chars big */}
+              {/* rest letters */}
               <span className="inline-flex flex-wrap justify-center">
                 {rest.split("").map((ch, i) => {
                   const active = isActive(i);
@@ -151,7 +149,7 @@ function GlowingBrand() {
                 })}
               </span>
 
-              {/* Magnifying Glass — 2D, clear, with attached handle */}
+              {/* Magnifying Glass — tilted lens + handle */}
               <div
                 className="lens-wrap pointer-events-none absolute"
                 style={{
@@ -161,9 +159,9 @@ function GlowingBrand() {
                 }}
               >
                 <div className="lens-whole">
-                  <div className="lens-glass">
-                    <span className="lens-highlight" />
-                  </div>
+                  {/* lens */}
+                  <div className="lens-glass" />
+                  {/* handle — tilted bottom-right, black in light / blue in dark */}
                   <span className="lens-handle" />
                 </div>
               </div>
@@ -173,54 +171,53 @@ function GlowingBrand() {
           <style dangerouslySetInnerHTML={{
             __html: `
               .lens-wrap { transition: left 0.12s linear, top 0.12s linear; z-index: 30; }
-              .lens-whole { position: relative; width: 100px; height: 100px; }
+              .lens-whole {
+                position: relative;
+                width: 100px; height: 100px;
+                transform: rotate(-12deg); /* tilted like holding it */
+              }
 
-              /* clear 2D lens */
+              /* clear lens — no glow, no white dot */
               .lens-glass {
                 position: absolute; inset: 0;
                 border-radius: 9999px;
                 border: 5px solid #94a3b8;
-                background: rgba(255,255,255,0.15);
-                box-shadow: inset 0 0 0 2px rgba(255,255,255,0.6);
+                background: rgba(255,255,255,0.12);
+                box-shadow: inset 0 0 0 2px rgba(255,255,255,0.45);
                 backdrop-filter: blur(0.3px);
               }
               .dark .lens-glass {
                 border-color: #64748b;
                 background: rgba(255,255,255,0.06);
               }
-              .lens-highlight {
-                position: absolute; left: 16px; top: 12px;
-                width: 20px; height: 20px;
-                border-radius: 9999px;
-                background: rgba(255,255,255,0.9);
-                filter: blur(2px);
-              }
 
-              /* handle — always visible, attached bottom-right */
+              /* handle — tilted bottom-right */
               .lens-handle {
                 position: absolute;
-                right: -58px; bottom: -58px;
-                width: 80px; height: 14px;
+                right: -64px; bottom: -64px;
+                width: 90px; height: 16px;
                 border-radius: 9999px;
-                background: linear-gradient(135deg, #f1f5f9, #94a3b8 45%, #334155 100%);
-                box-shadow: 0 4px 10px rgba(0,0,0,0.4), inset 0 1px 2px rgba(255,255,255,0.6);
+                background: linear-gradient(135deg, #0f172a, #1e293b 60%, #000 100%); /* light mode = black */
+                box-shadow: 0 4px 10px rgba(0,0,0,0.45);
                 transform: rotate(45deg);
                 transform-origin: left center;
+              }
+              .dark .lens-handle {
+                background: linear-gradient(135deg, #3b82f6, #2563eb 60%, #1d4ed8 100%); /* dark mode = blue */
               }
               .lens-handle::after {
                 content: "";
                 position: absolute; right: 0; top: 0;
-                width: 16px; height: 14px;
+                width: 18px; height: 16px;
                 border-radius: 9999px;
-                background: linear-gradient(135deg, #475569, #0f172a);
+                background: inherit;
               }
 
-              /* mobile: smaller lens but still visible */
+              /* mobile */
               @media (max-width: 640px) {
                 .lens-whole { width: 72px; height: 72px; }
-                .lens-handle { right: -42px; bottom: -42px; width: 58px; height: 12px; }
-                .lens-handle::after { width: 14px; height: 12px; }
-                .lens-highlight { left: 12px; top: 9px; width: 14px; height: 14px; }
+                .lens-handle { right: -46px; bottom: -46px; width: 64px; height: 13px; }
+                .lens-handle::after { width: 14px; height: 13px; }
               }
             `,
           }} />
