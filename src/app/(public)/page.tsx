@@ -22,26 +22,10 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { useRoleGuards } from "@/lib/roleGuards";
 
 const heroSlides = [
-  {
-    src: "https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?w=1200&q=80&auto=format&fit=crop",
-    alt: "Community marketplace checkout",
-    caption: "Buy smart. Sell easy.",
-  },
-  {
-    src: "https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=1200&q=80&auto=format&fit=crop",
-    alt: "Pre-owned gadgets and watches",
-    caption: "Give gadgets a second life.",
-  },
-  {
-    src: "https://images.unsplash.com/photo-1555041469-a586c61ea9bc?w=1200&q=80&auto=format&fit=crop",
-    alt: "Pre-owned home furniture",
-    caption: "Quality furniture at local prices.",
-  },
-  {
-    src: "https://images.unsplash.com/photo-1441986300917-64674bd600d8?w=1200&q=80&auto=format&fit=crop",
-    alt: "Fashion and lifestyle items",
-    caption: "Turn unused items into cash.",
-  },
+  { src: "https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?w=1200&q=80&auto=format&fit=crop", alt: "Community marketplace checkout", caption: "Buy smart. Sell easy." },
+  { src: "https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=1200&q=80&auto=format&fit=crop", alt: "Pre-owned gadgets and watches", caption: "Give gadgets a second life." },
+  { src: "https://images.unsplash.com/photo-1555041469-a586c61ea9bc?w=1200&q=80&auto=format&fit=crop", alt: "Pre-owned home furniture", caption: "Quality furniture at local prices." },
+  { src: "https://images.unsplash.com/photo-1441986300917-64674bd600d8?w=1200&q=80&auto=format&fit=crop", alt: "Fashion and lifestyle items", caption: "Turn unused items into cash." },
 ];
 
 const steps = [
@@ -60,7 +44,7 @@ const fallbackTestimonials = [
 const CARD_STYLE =
   "border border-emerald-500/40 bg-white/95 shadow-[0_12px_30px_rgba(6,78,59,0.14)] transition-all duration-300 hover:border-emerald-500/80 hover:shadow-[0_16px_38px_rgba(16,185,129,0.22)] dark:border-emerald-500/30 dark:bg-slate-900/90 dark:shadow-[0_12px_30px_rgba(0,0,0,0.45)]";
 
-// ===== 1. Marquee Slider =====
+/* ===== 1. Marquee Slider ===== */
 function ProductMarquee({ listings, categories }: { listings: Listing[]; categories: Category[] }) {
   const items = listings.slice(0, 4).map((l: any) => ({
     photo: l.images?.[0] || l.photo || "",
@@ -103,102 +87,185 @@ function ProductMarquee({ listings, categories }: { listings: Listing[]; categor
   );
 }
 
-// ===== 2. Glowing Brand — Professional Magnifying Glass + Tilted Rain =====
+/* ===== 2. Glowing Brand — Curve-following Magnifying Glass + Full-box Rain ===== */
 function GlowingBrand() {
-  const words = ["Bechedaw.com", "Trusted", "Community", "Marketplace"];
-  const [activeWord, setActiveWord] = useState(0);
+  const fullText = "Bechedaw.com Trusted Community Marketplace";
+  const letters = fullText.split("");
+
+  // लेंस किस letter-এর উপর আছে
+  const [activeIdx, setActiveIdx] = useState(0);
+
+  // curve path: 0 → end → back
+  const [dir, setDir] = useState(1);
 
   useEffect(() => {
     const t = setInterval(() => {
-      setActiveWord((p) => (p + 1) % words.length);
-    }, 1400);
+      setActiveIdx((prev) => {
+        const next = prev + dir;
+        if (next >= letters.length - 1) {
+          setDir(-1);
+          return letters.length - 1;
+        }
+        if (next <= 0) {
+          setDir(1);
+          return 0;
+        }
+        return next;
+      });
+    }, 110);
     return () => clearInterval(t);
-  }, [words.length]);
+  }, [dir, letters.length]);
+
+  // 3 letters around activeIdx will glow/scale
+  const isNear = (i: number) => Math.abs(i - activeIdx) <= 1;
+
+  // curve Y offset (sin wave)
+  const progress = activeIdx / Math.max(1, letters.length - 1);
+  const curveY = Math.sin(progress * Math.PI) * 40; // 0 → 40 → 0
+  const lensX = `${(activeIdx / Math.max(1, letters.length - 1)) * 100}%`;
 
   return (
     <section className="container-shell py-12">
       <div className="relative">
-        {/* Outer green glow (sun radiation) */}
+        {/* outer green glow */}
         <div className="pointer-events-none absolute -inset-6 rounded-[28px] bg-emerald-400/20 blur-2xl dark:bg-emerald-500/25" />
         <div className="pointer-events-none absolute -inset-10 rounded-[36px] bg-emerald-300/15 blur-3xl dark:bg-emerald-400/20" />
 
-        <div className="relative overflow-hidden rounded-2xl border border-emerald-500/40 bg-gradient-to-br from-emerald-100 via-emerald-50 to-teal-100 px-6 py-16 shadow-[0_18px_50px_rgba(6,78,59,0.25)] dark:from-emerald-950/70 dark:via-slate-950 dark:to-teal-950/70">
-          {/* Tilted rain */}
-          <div className="pointer-events-none absolute inset-0 overflow-hidden">
-            {Array.from({ length: 34 }).map((_, i) => (
+        <div className="relative overflow-hidden rounded-2xl border border-emerald-500/40 bg-gradient-to-br from-emerald-200/80 via-emerald-100 to-teal-200/80 px-6 py-20 shadow-[0_18px_50px_rgba(6,78,59,0.25)] dark:from-emerald-950/70 dark:via-slate-950 dark:to-teal-950/70">
+          {/* FULL BOX RAIN */}
+          <div className="rain-box pointer-events-none absolute inset-0">
+            {Array.from({ length: 70 }).map((_, i) => (
               <span
                 key={i}
                 className="rain-drop"
                 style={{
-                  left: `${(i * 100) / 34}%`,
-                  animationDelay: `${(i % 8) * 0.35}s`,
-                  animationDuration: `${3 + (i % 6) * 0.5}s`,
+                  left: `${(i * 100) / 70}%`,
+                  animationDelay: `${(i % 10) * 0.3}s`,
+                  animationDuration: `${2.5 + (i % 5) * 0.6}s`,
+                  height: `${10 + (i % 4) * 4}px`,
                 }}
               />
             ))}
           </div>
 
-          {/* words */}
-          <div className="relative flex flex-wrap items-center justify-center gap-3 text-center font-display text-3xl font-extrabold tracking-tight sm:text-4xl md:text-5xl">
-            {words.map((word, wi) => {
-              const isActive = wi === activeWord;
-              const isCom = word.includes(".com");
-              const isBrand = word.includes("Bechedaw");
+          {/* letters + lens */}
+          <div className="relative flex flex-wrap items-center justify-center gap-x-1 gap-y-2 text-center font-display text-3xl font-extrabold tracking-tight sm:text-4xl md:text-5xl">
+            {letters.map((ch, i) => {
+              const active = isNear(i);
+              const isCom = ch === ".";
               return (
                 <span
-                  key={`${word}-${wi}`}
-                  className={`relative inline-block transition-all duration-500 ${
-                    isActive
-                      ? "scale-110 text-emerald-600 dark:text-emerald-300 drop-shadow-[0_0_18px_rgba(16,185,129,0.95)]"
-                      : isCom
-                      ? "text-teal-700 dark:text-teal-300 opacity-80"
-                      : isBrand
-                      ? "text-emerald-700 dark:text-emerald-400 opacity-80"
-                      : "text-slate-800 dark:text-slate-200 opacity-80"
+                  key={i}
+                  className={`inline-block transition-all duration-200 ${
+                    ch === " " ? "w-2 sm:w-3" : active ? "scale-[1.45] text-emerald-500 dark:text-emerald-300" : isCom ? "text-teal-600 dark:text-teal-300 opacity-80" : "text-slate-800 dark:text-slate-200 opacity-75"
                   }`}
+                  style={{
+                    transformOrigin: "center bottom",
+                    textShadow: active
+                      ? "0 0 14px rgba(16,185,129,0.95), 0 0 36px rgba(16,185,129,0.6)"
+                      : undefined,
+                  }}
                 >
-                  {word}
+                  {ch}
                 </span>
               );
             })}
 
-            {/* Professional Magnifying Glass */}
+            {/* Professional Magnifying Glass with curve path */}
             <div
-              className="pointer-events-none absolute top-1/2 -translate-y-1/2 transition-all duration-700 ease-in-out"
-              style={{ left: `${(activeWord / words.length) * 100}%` }}
+              className="lens-wrap pointer-events-none absolute"
+              style={{
+                left: lensX,
+                top: `calc(50% + ${curveY}px)`,
+                transform: "translate(-50%, -50%)",
+              }}
             >
-              <div className="relative h-24 w-24 rounded-full border-[5px] border-slate-300/90 bg-white/40 shadow-[0_0_30px_rgba(16,185,129,0.9)] backdrop-blur-[1px] dark:border-slate-500/90 dark:bg-white/10">
-                <div className="absolute inset-1.5 rounded-full border border-white/70 dark:border-white/20" />
-                <div className="absolute left-2 top-2 h-4 w-4 rounded-full bg-white/70 blur-[2px]" />
+              {/* handle */}
+              <span className="lens-handle" />
+              {/* lens */}
+              <div className="lens-glass">
+                <span className="lens-highlight" />
               </div>
-              <span className="absolute -right-8 -bottom-4 block h-4 w-16 rotate-45 rounded-full bg-gradient-to-br from-slate-300 via-slate-400 to-slate-600 shadow-[0_4px_10px_rgba(0,0,0,0.35)]" />
             </div>
           </div>
 
-          {/* rain CSS */}
+          {/* CSS */}
           <style dangerouslySetInnerHTML={{
             __html: `
+              /* Full-box rain */
+              .rain-box { overflow: hidden; }
               .rain-drop {
                 position: absolute;
-                top: -20%;
+                top: -10%;
                 width: 2px;
-                height: 18px;
                 border-radius: 9999px;
-                transform: rotate(18deg);
-                background: linear-gradient(to bottom, rgba(239,68,68,0.0), rgba(239,68,68,0.85), rgba(239,68,68,0.0));
-                animation-name: rainTilt;
-                animation-timing-function: linear;
-                animation-iteration-count: infinite;
-                opacity: 0.75;
+                background: linear-gradient(to bottom, rgba(239,68,68,0), rgba(239,68,68,0.9), rgba(239,68,68,0));
+                animation: rainFall linear infinite;
+                opacity: 0.8;
               }
               .dark .rain-drop {
-                background: linear-gradient(to bottom, rgba(16,185,129,0.0), rgba(16,185,129,0.9), rgba(16,185,129,0.0));
+                background: linear-gradient(to bottom, rgba(16,185,129,0), rgba(16,185,129,0.9), rgba(16,185,129,0));
               }
-              @keyframes rainTilt {
-                0%   { transform: translateY(-10%) translateX(0) rotate(18deg); opacity: 0; }
-                15%  { opacity: 0.9; }
-                50%  { transform: translateY(120%) translateX(-14px) rotate(18deg); opacity: 0.85; }
-                100% { transform: translateY(240%) translateX(14px) rotate(18deg); opacity: 0; }
+              @keyframes rainFall {
+                0%   { transform: translateY(-20vh) translateX(0); opacity: 0; }
+                10%  { opacity: 1; }
+                90%  { opacity: 0.9; }
+                100% { transform: translateY(120vh) translateX(-40px); opacity: 0; }
+              }
+
+              /* Lens movement */
+              .lens-wrap {
+                transition: left 0.12s linear, top 0.12s linear;
+                z-index: 20;
+              }
+              .lens-glass {
+                width: 96px;
+                height: 96px;
+                border-radius: 9999px;
+                border: 6px solid #cbd5e1;
+                background: radial-gradient(circle at 30% 30%, rgba(255,255,255,0.75), rgba(255,255,255,0.15) 45%, rgba(255,255,255,0.05) 60%);
+                box-shadow:
+                  0 0 0 2px rgba(148,163,184,0.35),
+                  0 0 28px rgba(16,185,129,0.85),
+                  inset 0 0 20px rgba(16,185,129,0.35);
+                backdrop-filter: blur(1.5px);
+                position: relative;
+              }
+              .dark .lens-glass {
+                border-color: #94a3b8;
+                background: radial-gradient(circle at 30% 30%, rgba(255,255,255,0.25), rgba(255,255,255,0.05) 50%, rgba(255,255,255,0.02) 70%);
+              }
+              .lens-highlight {
+                position: absolute;
+                left: 14px;
+                top: 12px;
+                width: 18px;
+                height: 18px;
+                border-radius: 9999px;
+                background: rgba(255,255,255,0.85);
+                filter: blur(2px);
+              }
+              .lens-handle {
+                position: absolute;
+                right: -26px;
+                bottom: -26px;
+                width: 72px;
+                height: 14px;
+                border-radius: 9999px;
+                transform: rotate(45deg);
+                background: linear-gradient(135deg, #e2e8f0, #94a3b8 40%, #475569 100%);
+                box-shadow: 0 4px 10px rgba(0,0,0,0.35);
+                transform-origin: left center;
+              }
+              .lens-handle::after {
+                content: "";
+                position: absolute;
+                right: 0;
+                top: 0;
+                width: 16px;
+                height: 14px;
+                border-radius: 9999px;
+                background: linear-gradient(135deg, #475569, #1e293b);
               }
             `,
           }} />
@@ -253,10 +320,10 @@ export default function HomePage() {
         `,
       }} />
 
-      {/* Marquee Slider */}
+      {/* Marquee */}
       <ProductMarquee listings={listings} categories={categories} />
 
-      {/* Hero Section */}
+      {/* Hero */}
       <section className="relative overflow-hidden bg-[radial-gradient(ellipse_at_top_left,_rgba(209,250,229,0.58),_rgba(250,250,249,0.38)_45%,_transparent_100%)] dark:bg-[radial-gradient(ellipse_at_top_left,_rgba(16,185,129,0.16),_rgba(2,6,23,0.55)_45%,_transparent_100%)]">
         <div className="container-shell grid items-center gap-10 py-16 lg:grid-cols-2 lg:py-24">
           <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
@@ -273,10 +340,7 @@ export default function HomePage() {
               <Link href="/become-seller" onClick={(e) => { if (guardSellerAction(e)) return; }} aria-disabled={sellerBlocked} className={`btn-primary shadow-md shadow-emerald-900/20 ${sellerBlocked ? "cursor-not-allowed opacity-60" : ""}`}>
                 Start Selling <ArrowRight className="ml-2 h-4 w-4" />
               </Link>
-              <Link
-                href="/listings"
-                className="btn-outline border-emerald-600/50 bg-white/90 text-slate-900 shadow-sm hover:bg-white dark:border-teal-300/40 dark:bg-slate-900/60 dark:text-teal-50 dark:hover:bg-slate-800/80"
-              >
+              <Link href="/listings" className="btn-outline border-emerald-600/50 bg-white/90 text-slate-900 shadow-sm hover:bg-white dark:border-teal-300/40 dark:bg-slate-900/60 dark:text-teal-50 dark:hover:bg-slate-800/80">
                 Explore Listings
               </Link>
             </div>
@@ -300,28 +364,13 @@ export default function HomePage() {
               <div className="relative overflow-hidden rounded-[13px] bg-white p-2.5 dark:bg-slate-950">
                 <div className="relative h-[420px] w-full overflow-hidden rounded-xl">
                   {heroSlides.map((slide, idx) => (
-                    <img
-                      key={slide.src}
-                      src={slide.src}
-                      alt={slide.alt}
-                      className={`absolute inset-0 h-full w-full object-cover transition-all duration-700 ease-in-out ${
-                        idx === slideIdx ? "scale-100 opacity-100" : "scale-105 opacity-0"
-                      }`}
-                    />
+                    <img key={slide.src} src={slide.src} alt={slide.alt} className={`absolute inset-0 h-full w-full object-cover transition-all duration-700 ease-in-out ${idx === slideIdx ? "scale-100 opacity-100" : "scale-105 opacity-0"}`} />
                   ))}
                   <div className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-slate-950/60 to-transparent" />
                 </div>
                 <div className="absolute right-5 bottom-5 flex items-center gap-1.5">
                   {heroSlides.map((_, idx) => (
-                    <button
-                      key={idx}
-                      type="button"
-                      onClick={() => setSlideIdx(idx)}
-                      aria-label={`Show slide ${idx + 1}`}
-                      className={`h-2 rounded-full transition-all duration-300 ${
-                        idx === slideIdx ? "w-6 bg-emerald-400 shadow-[0_0_8px_rgba(16,185,129,0.9)]" : "w-2 bg-white/70 hover:bg-white"
-                      }`}
-                    />
+                    <button key={idx} type="button" onClick={() => setSlideIdx(idx)} aria-label={`Show slide ${idx + 1}`} className={`h-2 rounded-full transition-all duration-300 ${idx === slideIdx ? "w-6 bg-emerald-400 shadow-[0_0_8px_rgba(16,185,129,0.9)]" : "w-2 bg-white/70 hover:bg-white"}`} />
                   ))}
                 </div>
               </div>
@@ -360,10 +409,7 @@ export default function HomePage() {
             ))
           ) : listings.length ? (
             listings.slice(0, 8).map((item) => (
-              <div
-                key={item._id}
-                className="rounded-2xl border border-emerald-500/40 bg-white/90 shadow-[0_12px_30px_rgba(6,78,59,0.14)] transition-all duration-300 hover:border-emerald-500/80 dark:border-emerald-500/30 dark:bg-transparent"
-              >
+              <div key={item._id} className="rounded-2xl border border-emerald-500/40 bg-white/90 shadow-[0_12px_30px_rgba(6,78,59,0.14)] transition-all duration-300 hover:border-emerald-500/80 dark:border-emerald-500/30 dark:bg-transparent">
                 <ListingCard item={item} />
               </div>
             ))
@@ -384,14 +430,7 @@ export default function HomePage() {
             {steps.map((s, i) => {
               const Icon = s.icon;
               return (
-                <motion.div
-                  key={s.title}
-                  initial={{ opacity: 0, y: 12 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true }}
-                  transition={{ delay: i * 0.05 }}
-                  className={`card p-6 ${CARD_STYLE}`}
-                >
+                <motion.div key={s.title} initial={{ opacity: 0, y: 12 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: i * 0.05 }} className={`card p-6 ${CARD_STYLE}`}>
                   <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-emerald-500/40 bg-brand-light text-brand">
                     <Icon className="h-5 w-5" />
                   </div>
@@ -441,9 +480,7 @@ export default function HomePage() {
           <div>
             <p className="text-sm font-semibold text-teal-300">Why choose Bechedaw</p>
             <h2 className="mt-2 font-display text-3xl font-bold text-white">A marketplace built on trust</h2>
-            <p className="mt-4 text-slate-300">
-              We combine community values with practical moderation so buying and selling pre-owned goods feels safe and simple.
-            </p>
+            <p className="mt-4 text-slate-300">We combine community values with practical moderation so buying and selling pre-owned goods feels safe and simple.</p>
             <div className="mt-8 space-y-4">
               {[
                 { icon: BadgeCheck, t: "Verified Sellers", d: "Seller accounts are reviewed by admins before they can list." },
@@ -475,9 +512,7 @@ export default function HomePage() {
               <Link href="/register?intent=sell" onClick={(e) => { if (guardSellerAction(e)) return; }} aria-disabled={sellerBlocked} className={`btn-primary ${sellerBlocked ? "cursor-not-allowed opacity-60" : ""}`}>
                 Start Selling
               </Link>
-              <Link href="/about" className="btn-outline border-emerald-400/40 text-white hover:bg-white/10">
-                Learn more
-              </Link>
+              <Link href="/about" className="btn-outline border-emerald-400/40 text-white hover:bg-white/10">Learn more</Link>
             </div>
           </div>
         </div>
