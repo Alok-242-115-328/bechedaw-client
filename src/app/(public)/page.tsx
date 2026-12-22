@@ -91,12 +91,12 @@ function ProductMarquee({ listings, categories }: { listings: Listing[]; categor
 
 // ===== Glowing Brand — tilted magnifier with handle (black in light / blue in dark) =====
 // ===== Glowing Brand — tilted magnifier with handle (black in light / blue in dark) =====
-// ===== Glowing Brand — rotating bluish border + Escrow Video Flow + top-right magnifier =====
+// ===== Glowing Brand — Admin top, Buyer left, Seller right, Bechedaw.com center hub + dynamic roads =====
 function GlowingBrand() {
   const brand = "Bechedaw.com";
   const rest = " Trusted Community Marketplace";
   const [step, setStep] = useState(0);
-  const [scene, setScene] = useState(0); // 0..5 completed flow, 6..7 cancel & refund
+  const [scene, setScene] = useState(0); // 0..6 completed + ship flow, 7..8 cancel & refund
   const [modeOverride, setModeOverride] = useState<"auto" | "completed" | "refund">("auto");
 
   // Magnifier timeline
@@ -111,19 +111,19 @@ function GlowingBrand() {
     return () => clearInterval(t);
   }, [totalSteps]);
 
-  // Escrow story timeline (~1.8s per beat)
+  // Escrow story timeline (~1.9s per beat)
   useEffect(() => {
     const timer = setInterval(() => {
-      setScene((prev) => (prev + 1) % 8);
-    }, 1850);
+      setScene((prev) => (prev + 1) % 9);
+    }, 1900);
     return () => clearInterval(timer);
   }, []);
 
   const activeScene =
     modeOverride === "completed"
-      ? scene % 6
+      ? scene % 7
       : modeOverride === "refund"
-        ? 6 + (scene % 2)
+        ? 7 + (scene % 2)
         : scene;
 
   const isScanning = step < scanSteps;
@@ -138,37 +138,45 @@ function GlowingBrand() {
     ? 0
     : -Math.sin(returnProgress * Math.PI) * 14;
 
-  // Derived active states for the 3 nodes & floating pills
-  const sellerGlow =
-    activeScene === 0 || activeScene === 4 || activeScene === 7;
-  const adminGlow =
-    activeScene === 1 || activeScene === 3 || activeScene === 6;
-  const buyerGlow =
-    activeScene === 2 || activeScene === 4;
+  // Node glows
+  const adminGlow = activeScene === 2 || activeScene === 5 || activeScene === 7;
+  const buyerGlow = activeScene === 1 || activeScene === 4 || activeScene === 8;
+  const sellerGlow = activeScene === 0 || activeScene === 4 || activeScene === 6;
+  const hubGlow =
+    activeScene === 0 ||
+    activeScene === 1 ||
+    activeScene === 2 ||
+    activeScene === 5 ||
+    activeScene === 7;
 
-  const showProductAtMarket = activeScene >= 1 && activeScene <= 3;
-  const showChoose = activeScene === 2;
-  const showMoneyToAdmin = activeScene === 3;
-  const showProductToBuyer = activeScene === 4;
-  const showPayoutToSeller = activeScene === 5;
-  const showCancelRefund = activeScene === 6 || activeScene === 7;
+  // Dynamic roads (hidden/dimmed until active during the current beat)
+  const roadSellerToHub = activeScene === 0;
+  const roadBuyerToHubMoney = activeScene === 2;
+  const roadHubToAdminMoney = activeScene === 2;
+  const roadSellerToBuyerShip = activeScene === 4;
+  const roadAdminToHubPayout = activeScene === 5;
+  const roadHubToSellerPayout = activeScene === 6;
+  const roadAdminToHubRefund = activeScene === 7;
+  const roadHubToBuyerRefund = activeScene === 8;
 
-  const statusLabel =
+  const statusText =
     activeScene === 0
-      ? "Seller listing item..."
+      ? "Seller listing product to Bechedaw.com"
       : activeScene === 1
-        ? "Product listed on Bechedaw.com"
+        ? "Buyer choosing product"
         : activeScene === 2
-          ? "Buyer choosing product..."
+          ? "Money → Bechedaw.com → Admin Escrow"
           : activeScene === 3
-            ? "Money held by Admin (Escrow)"
+            ? "Order confirmed by Admin"
             : activeScene === 4
-              ? "Product delivered to Buyer"
+              ? "Seller shipping product to Buyer"
               : activeScene === 5
-                ? "Money released to Seller"
+                ? "Admin releasing funds to Bechedaw.com"
                 : activeScene === 6
-                  ? "Order cancelled — Admin initiating refund"
-                  : "Refund Money sent back";
+                  ? "Money sent to Seller"
+                  : activeScene === 7
+                    ? "Order cancelled — Admin sending money to Bechedaw.com"
+                    : "Refund money sent to Buyer";
 
   return (
     <section className="container-shell py-6 sm:py-10">
@@ -180,47 +188,49 @@ function GlowingBrand() {
         />
 
         {/* Main stage */}
-        <div className="relative min-h-[300px] w-full overflow-hidden rounded-[14px] bg-gradient-to-br from-slate-950 via-[#071826] to-slate-950 px-3 pb-4 pt-14 sm:min-h-[380px] sm:px-6 sm:pb-6 sm:pt-16">
-          {/* Subtle animated grid & ambient glows */}
+        <div className="relative min-h-[430px] w-full overflow-hidden rounded-[14px] bg-gradient-to-br from-slate-950 via-[#071826] to-slate-950 px-3 pb-5 pt-16 sm:min-h-[500px] sm:px-6 sm:pb-7 sm:pt-20">
+          {/* Subtle grid */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 opacity-30"
+            className="pointer-events-none absolute inset-0 opacity-25"
             style={{
               backgroundImage:
-                "radial-gradient(circle at 50% 45%, rgba(16,185,129,0.18), transparent 55%), linear-gradient(to right, rgba(148,163,184,0.08) 1px, transparent 1px), linear-gradient(to bottom, rgba(148,163,184,0.08) 1px, transparent 1px)",
+                "radial-gradient(circle at 50% 52%, rgba(16,185,129,0.2), transparent 58%), linear-gradient(to right, rgba(148,163,184,0.08) 1px, transparent 1px), linear-gradient(to bottom, rgba(148,163,184,0.08) 1px, transparent 1px)",
               backgroundSize: "100% 100%, 28px 28px, 28px 28px",
             }}
           />
 
-          {/* Compact magnifying-glass animation pinned to TOP-RIGHT */}
+          {/* Top-right compact magnifying-glass animation (high contrast in both light & dark mode) */}
           <div className="absolute right-2.5 top-2.5 z-30 max-w-[calc(100%-1.25rem)] sm:right-5 sm:top-4 sm:max-w-[78%]">
-            <div className="relative rounded-xl border border-emerald-300/60 bg-slate-50/95 px-2 py-1.5 shadow-xl backdrop-blur-md dark:border-emerald-500/40 dark:bg-slate-950/92 sm:px-4 sm:py-2">
-              <div className="relative inline-block whitespace-nowrap font-display text-[9px] font-extrabold tracking-tight sm:text-sm md:text-base">
+            <div className="relative rounded-xl border border-emerald-400/50 bg-white/95 px-2.5 py-1.5 shadow-xl backdrop-blur-md dark:border-emerald-400/40 dark:bg-slate-900/95 sm:px-4 sm:py-2">
+              <div className="relative inline-block whitespace-nowrap font-display text-[10px] font-extrabold tracking-tight sm:text-sm md:text-base">
+                {/* Base text */}
                 <div className="select-none">
                   <span className="bec-brand-pulse text-emerald-600 dark:text-emerald-400">
                     {brand}
                   </span>
-                  <span className="text-slate-800 dark:text-slate-200">
+                  <span className="text-slate-900 dark:text-slate-100">
                     {rest}
                   </span>
                 </div>
 
+                {/* Magnified text strictly inside lens */}
                 <div
                   aria-hidden="true"
-                  className="pointer-events-none absolute inset-0 flex items-center justify-center select-none rounded-lg bg-slate-50 dark:bg-slate-950"
+                  className="pointer-events-none absolute inset-0 flex items-center justify-center overflow-hidden rounded-lg bg-white select-none dark:bg-slate-900"
                   style={{
                     opacity: isScanning ? 1 : 0,
-                    clipPath: `circle(20px at ${lensLeftPercent}% 50%)`,
+                    clipPath: `circle(22px at ${lensLeftPercent}% 50%)`,
                   }}
                 >
                   <div
                     className="whitespace-nowrap"
                     style={{
-                      transform: "scale(1.3)",
+                      transform: "scale(1.28)",
                       transformOrigin: `${lensLeftPercent}% 50%`,
                     }}
                   >
-                    <span className="bec-brand-pulse text-emerald-500 dark:text-emerald-300">
+                    <span className="bec-brand-pulse text-emerald-600 dark:text-emerald-300">
                       {brand}
                     </span>
                     <span className="text-slate-950 dark:text-white">
@@ -229,6 +239,7 @@ function GlowingBrand() {
                   </div>
                 </div>
 
+                {/* Compact Magnifying Glass */}
                 <div
                   aria-hidden="true"
                   className="lens-wrap pointer-events-none absolute"
@@ -240,21 +251,21 @@ function GlowingBrand() {
                 >
                   <svg
                     viewBox="0 0 140 140"
-                    className="h-9 w-9 overflow-visible drop-shadow-[0_8px_14px_rgba(15,23,42,0.45)] sm:h-14 sm:w-14"
+                    className="h-9 w-9 overflow-visible drop-shadow-[0_8px_14px_rgba(15,23,42,0.55)] sm:h-14 sm:w-14"
                   >
                     <defs>
                       <radialGradient id="becGlassFill" cx="35%" cy="30%" r="70%">
-                        <stop offset="0%" stopColor="#e0f2fe" stopOpacity="0.28" />
-                        <stop offset="60%" stopColor="#7dd3fc" stopOpacity="0.1" />
-                        <stop offset="100%" stopColor="#38bdf8" stopOpacity="0.04" />
+                        <stop offset="0%" stopColor="#e0f2fe" stopOpacity="0.32" />
+                        <stop offset="60%" stopColor="#7dd3fc" stopOpacity="0.12" />
+                        <stop offset="100%" stopColor="#38bdf8" stopOpacity="0.05" />
                       </radialGradient>
                       <linearGradient id="becRimGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                        <stop offset="0%" stopColor="#cbd5e1" />
+                        <stop offset="0%" stopColor="#e2e8f0" />
                         <stop offset="50%" stopColor="#64748b" />
                         <stop offset="100%" stopColor="#334155" />
                       </linearGradient>
                       <linearGradient id="becCollarGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                        <stop offset="0%" stopColor="#e2e8f0" />
+                        <stop offset="0%" stopColor="#f1f5f9" />
                         <stop offset="100%" stopColor="#64748b" />
                       </linearGradient>
                     </defs>
@@ -275,7 +286,7 @@ function GlowingBrand() {
                           width="44"
                           height="16"
                           rx="8"
-                          className="fill-slate-950 dark:fill-blue-500"
+                          className="fill-slate-900 dark:fill-sky-400"
                         />
                       </g>
 
@@ -290,7 +301,7 @@ function GlowingBrand() {
                       <path
                         d="M 32 45 A 32 32 0 0 1 62 28"
                         fill="none"
-                        stroke="rgba(255,255,255,0.75)"
+                        stroke="rgba(255,255,255,0.8)"
                         strokeWidth="4"
                         strokeLinecap="round"
                       />
@@ -301,14 +312,14 @@ function GlowingBrand() {
             </div>
           </div>
 
-          {/* Top-left live status + scenario switcher */}
+          {/* Top-left Status + green dot + scenario switcher */}
           <div className="relative z-20 mb-4 flex flex-wrap items-center justify-between gap-2 pr-0 sm:pr-56">
-            <div className="inline-flex items-center gap-2 rounded-full border border-emerald-400/35 bg-slate-900/80 px-3 py-1 text-[11px] font-medium text-emerald-200 sm:text-xs">
-              <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
-              <span>{statusLabel}</span>
+            <div className="inline-flex items-center gap-2 rounded-full border border-emerald-400/45 bg-slate-900/90 px-3 py-1 text-[11px] font-semibold text-emerald-200 sm:text-xs">
+              <span className="h-2.5 w-2.5 rounded-full bg-emerald-400 shadow-[0_0_10px_rgba(52,211,153,0.95)] animate-pulse" />
+              <span>Status: {statusText}</span>
             </div>
 
-            <div className="inline-flex rounded-lg border border-slate-700/80 bg-slate-900/80 p-0.5 text-[10px] sm:text-[11px]">
+            <div className="inline-flex rounded-lg border border-slate-700/80 bg-slate-900/85 p-0.5 text-[10px] sm:text-[11px]">
               {(["auto", "completed", "refund"] as const).map((mode) => (
                 <button
                   key={mode}
@@ -326,227 +337,222 @@ function GlowingBrand() {
             </div>
           </div>
 
-          {/* Video-style 3-node escrow stage */}
-          <div className="relative z-10 mx-auto grid max-w-5xl grid-cols-3 items-center gap-2 sm:gap-6">
-            {/* 1) SELLER (Left) */}
+          {/* TOP: ADMIN */}
+          <div className="relative z-20 mx-auto flex max-w-xs justify-center">
             <div
-              className={`relative flex flex-col items-center rounded-2xl border p-3 text-center transition-all duration-300 sm:p-4 ${
-                sellerGlow
-                  ? "border-amber-300 bg-amber-950/45 shadow-[0_0_28px_rgba(251,191,36,0.45)] scale-[1.03]"
-                  : "border-slate-700/80 bg-slate-900/75"
+              className={`flex w-full items-center justify-center gap-3 rounded-2xl border px-4 py-2.5 transition-all duration-300 ${
+                activeScene >= 7
+                  ? "border-rose-400 bg-rose-950/55 shadow-[0_0_28px_rgba(251,113,133,0.45)]"
+                  : adminGlow
+                    ? "border-emerald-300 bg-emerald-950/60 shadow-[0_0_30px_rgba(16,185,129,0.5)] scale-[1.03]"
+                    : "border-slate-700/80 bg-slate-900/85"
               }`}
             >
-              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-amber-500/20 text-lg font-extrabold text-amber-300 sm:h-14 sm:w-14 sm:text-2xl">
-                S
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-500/20 text-base font-black text-emerald-300">
+                A
               </div>
-              <div className="mt-2 text-xs font-extrabold text-white sm:text-base">
-                Seller
+              <div className="text-left">
+                <div className="text-xs font-extrabold text-white sm:text-sm">Admin</div>
+                <div className="text-[10px] text-slate-300">Escrow & Verification</div>
               </div>
-              <div className="text-[10px] text-slate-300 sm:text-xs">
-                2nd-Hand Item
-              </div>
-              {activeScene === 0 && (
-                <span className="mt-2 rounded-full bg-amber-400/20 px-2 py-0.5 text-[10px] font-bold text-amber-200">
-                  Product Ready
-                </span>
-              )}
-              {showPayoutToSeller && (
-                <span className="mt-2 rounded-full bg-emerald-400/25 px-2 py-0.5 text-[10px] font-bold text-emerald-200">
-                  Money Received
-                </span>
-              )}
-            </div>
-
-            {/* 2) ADMIN / MARKETPLACE (Center) */}
-            <div className="relative flex flex-col items-center">
-              <div
-                className={`relative flex w-full flex-col items-center rounded-2xl border p-3 text-center transition-all duration-300 sm:p-5 ${
-                  showCancelRefund
-                    ? "border-rose-400 bg-rose-950/45 shadow-[0_0_30px_rgba(251,113,133,0.45)]"
-                    : adminGlow
-                      ? "border-emerald-300 bg-emerald-950/55 shadow-[0_0_34px_rgba(16,185,129,0.55)] scale-[1.04]"
-                      : "border-sky-500/40 bg-slate-900/85"
-                }`}
-              >
-                <div className="rounded-full border border-emerald-400/40 bg-emerald-500/15 px-2.5 py-0.5 text-[9px] font-extrabold tracking-wide text-emerald-300 sm:text-[11px]">
-                  {brand}
-                </div>
-                <div className="mt-2 flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-500/20 text-lg font-black text-emerald-300 sm:h-16 sm:w-16 sm:text-2xl">
-                  A
-                </div>
-                <div className="mt-2 text-xs font-extrabold text-white sm:text-base">
-                  Admin Escrow
-                </div>
-                <div className="text-[10px] text-slate-300 sm:text-xs">
-                  Verify & Hold
-                </div>
-
-                {/* Floating Market Product Pill */}
-                <div
-                  className={`mt-2.5 inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[10px] font-bold transition-all duration-300 sm:text-xs ${
-                    showProductAtMarket
-                      ? "border-sky-300/70 bg-sky-500/20 text-sky-100 opacity-100"
-                      : "border-slate-700 bg-slate-800/70 text-slate-400 opacity-75"
-                  }`}
-                >
-                  <span>Product</span>
-                  {showChoose && (
-                    <span className="rounded bg-amber-400/30 px-1.5 py-0.5 text-[9px] text-amber-100">
-                      Choose
-                    </span>
-                  )}
-                </div>
-              </div>
-            </div>
-
-            {/* 3) BUYER (Right) */}
-            <div
-              className={`relative flex flex-col items-center rounded-2xl border p-3 text-center transition-all duration-300 sm:p-4 ${
-                buyerGlow
-                  ? "border-sky-300 bg-sky-950/45 shadow-[0_0_28px_rgba(56,189,248,0.45)] scale-[1.03]"
-                  : "border-slate-700/80 bg-slate-900/75"
-              }`}
-            >
-              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-sky-500/20 text-lg font-extrabold text-sky-300 sm:h-14 sm:w-14 sm:text-2xl">
-                B
-              </div>
-              <div className="mt-2 text-xs font-extrabold text-white sm:text-base">
-                Buyer
-              </div>
-              <div className="text-[10px] text-slate-300 sm:text-xs">
-                Safe Checkout
-              </div>
-              {showProductToBuyer && (
-                <span className="mt-2 rounded-full bg-sky-400/25 px-2 py-0.5 text-[10px] font-bold text-sky-200">
-                  Product Delivered
-                </span>
-              )}
             </div>
           </div>
 
-          {/* Dotted SVG flow paths + moving Money / Product / Refund pills */}
-          <div className="relative z-20 mx-auto mt-4 max-w-5xl">
-            <svg
-              viewBox="0 0 900 110"
-              className="h-20 w-full overflow-visible sm:h-24"
+          {/* MIDDLE ROW: BUYER (Left) — BECHEDAW.COM SHOP HUB (Center) — SELLER (Right) */}
+          <div className="relative z-10 mx-auto mt-6 grid max-w-5xl grid-cols-3 items-center gap-2 sm:mt-8 sm:gap-5">
+            {/* BUYER */}
+            <div
+              className={`flex flex-col items-center rounded-2xl border p-3 text-center transition-all duration-300 sm:p-4 ${
+                buyerGlow
+                  ? "border-sky-300 bg-sky-950/50 shadow-[0_0_28px_rgba(56,189,248,0.45)] scale-[1.03]"
+                  : "border-slate-700/80 bg-slate-900/80"
+              }`}
             >
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-sky-500/20 text-base font-black text-sky-300 sm:h-12 sm:w-12 sm:text-xl">
+                B
+              </div>
+              <div className="mt-2 text-xs font-extrabold text-white sm:text-sm">Buyer</div>
+              <div className="text-[10px] text-slate-300">
+                {activeScene === 1 ? "Choosing Item..." : activeScene === 8 ? "Refund Received" : "Safe Checkout"}
+              </div>
+            </div>
+
+            {/* CENTER LARGE SHOP HUB: Bechedaw.com */}
+            <div
+              className={`relative flex flex-col items-center rounded-2xl border px-3 py-4 text-center transition-all duration-300 sm:px-6 sm:py-6 ${
+                activeScene >= 7
+                  ? "border-rose-400 bg-gradient-to-b from-rose-950/60 to-slate-950 shadow-[0_0_36px_rgba(251,113,133,0.45)]"
+                  : hubGlow
+                    ? "border-emerald-300 bg-gradient-to-b from-emerald-950/75 to-slate-950 shadow-[0_0_40px_rgba(16,185,129,0.55)] scale-[1.04]"
+                    : "border-sky-400/45 bg-slate-900/90"
+              }`}
+            >
+              <div className="rounded-full border border-emerald-400/40 bg-emerald-500/15 px-2.5 py-0.5 text-[10px] font-bold text-emerald-200">
+                Shop & Escrow Hub
+              </div>
+              <div className="mt-2 font-display text-sm font-black tracking-tight text-white sm:text-xl md:text-2xl">
+                {brand}
+              </div>
+              <div className="mt-1 text-[10px] text-slate-300 sm:text-xs">
+                {activeScene === 3
+                  ? "Product Confirmed"
+                  : activeScene === 4
+                    ? "Shipping Active"
+                    : activeScene >= 7
+                      ? "Refund Routing"
+                      : "Verified Resale"}
+              </div>
+            </div>
+
+            {/* SELLER */}
+            <div
+              className={`flex flex-col items-center rounded-2xl border p-3 text-center transition-all duration-300 sm:p-4 ${
+                sellerGlow
+                  ? "border-amber-300 bg-amber-950/50 shadow-[0_0_28px_rgba(251,191,36,0.45)] scale-[1.03]"
+                  : "border-slate-700/80 bg-slate-900/80"
+              }`}
+            >
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-500/20 text-base font-black text-amber-300 sm:h-12 sm:w-12 sm:text-xl">
+                S
+              </div>
+              <div className="mt-2 text-xs font-extrabold text-white sm:text-sm">Seller</div>
+              <div className="text-[10px] text-slate-300">
+                {activeScene === 0 ? "Sending Product" : activeScene === 6 ? "Payout Received" : "2nd-Hand Stock"}
+              </div>
+            </div>
+          </div>
+
+          {/* Dynamic SVG roads (only visible/glowing when proceeding) */}
+          <div className="relative z-20 mx-auto mt-4 max-w-5xl">
+            <svg viewBox="0 0 900 130" className="h-24 w-full overflow-visible sm:h-28">
               <defs>
-                <marker
-                  id="arrowEmerald"
-                  viewBox="0 0 10 10"
-                  refX="7"
-                  refY="5"
-                  markerWidth="6"
-                  markerHeight="6"
-                  orient="auto-start-reverse"
-                >
+                <marker id="arrEmerald" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
                   <path d="M 0 1 L 10 5 L 0 9 z" fill="#34d399" />
                 </marker>
-                <marker
-                  id="arrowSky"
-                  viewBox="0 0 10 10"
-                  refX="7"
-                  refY="5"
-                  markerWidth="6"
-                  markerHeight="6"
-                  orient="auto-start-reverse"
-                >
+                <marker id="arrSky" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
                   <path d="M 0 1 L 10 5 L 0 9 z" fill="#38bdf8" />
                 </marker>
-                <marker
-                  id="arrowRose"
-                  viewBox="0 0 10 10"
-                  refX="7"
-                  refY="5"
-                  markerWidth="6"
-                  markerHeight="6"
-                  orient="auto-start-reverse"
-                >
+                <marker id="arrAmber" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#fbbf24" />
+                </marker>
+                <marker id="arrRose" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
                   <path d="M 0 1 L 10 5 L 0 9 z" fill="#fb7185" />
                 </marker>
               </defs>
 
-              {/* Top dotted arc: Seller -> Admin (Product) */}
-              <path
-                d="M 120 26 Q 280 -10 430 26"
-                fill="none"
-                stroke={activeScene <= 1 ? "#fbbf24" : "rgba(148,163,184,0.35)"}
-                strokeWidth="3"
-                strokeDasharray="7 7"
-                markerEnd="url(#arrowEmerald)"
-                className="bec-dash-flow"
-              />
+              {/* Seller -> Bechedaw.com (Product) */}
+              {roadSellerToHub && (
+                <path
+                  d="M 780 35 Q 615 5 535 35"
+                  fill="none"
+                  stroke="#fbbf24"
+                  strokeWidth="4"
+                  strokeDasharray="8 8"
+                  markerEnd="url(#arrAmber)"
+                  className="bec-dash-flow"
+                />
+              )}
 
-              {/* Top dotted arc: Admin -> Buyer (Product delivery) */}
-              <path
-                d="M 470 26 Q 630 -10 780 26"
-                fill="none"
-                stroke={showProductToBuyer ? "#38bdf8" : "rgba(148,163,184,0.35)"}
-                strokeWidth="3"
-                strokeDasharray="7 7"
-                markerEnd="url(#arrowSky)"
-                className="bec-dash-flow"
-              />
+              {/* Buyer -> Bechedaw.com (Money first) */}
+              {roadBuyerToHubMoney && (
+                <path
+                  d="M 120 35 Q 285 5 365 35"
+                  fill="none"
+                  stroke="#34d399"
+                  strokeWidth="4"
+                  strokeDasharray="8 8"
+                  markerEnd="url(#arrEmerald)"
+                  className="bec-dash-flow"
+                />
+              )}
 
-              {/* Bottom dotted arc: Buyer -> Admin (Money escrow) */}
-              <path
-                d="M 780 58 Q 630 102 475 58"
-                fill="none"
-                stroke={showMoneyToAdmin || showChoose ? "#34d399" : "rgba(148,163,184,0.35)"}
-                strokeWidth="3"
-                strokeDasharray="7 7"
-                markerEnd="url(#arrowEmerald)"
-                className="bec-dash-flow"
-              />
+              {/* Bechedaw.com -> Admin (Admin Road Money) */}
+              {(roadHubToAdminMoney || roadAdminToHubPayout || roadAdminToHubRefund) && (
+                <path
+                  d={
+                    roadHubToAdminMoney
+                      ? "M 450 28 L 450 -35"
+                      : "M 450 -35 L 450 28"
+                  }
+                  fill="none"
+                  stroke={roadAdminToHubRefund ? "#fb7185" : "#34d399"}
+                  strokeWidth="4"
+                  strokeDasharray="8 8"
+                  markerEnd={roadAdminToHubRefund ? "url(#arrRose)" : "url(#arrEmerald)"}
+                  className="bec-dash-flow"
+                />
+              )}
 
-              {/* Bottom dotted arc: Admin -> Seller (Payout OR Refund) */}
-              <path
-                d="M 425 58 Q 275 102 120 58"
-                fill="none"
-                stroke={
-                  showCancelRefund
-                    ? "#fb7185"
-                    : showPayoutToSeller
-                      ? "#34d399"
-                      : "rgba(148,163,184,0.35)"
-                }
-                strokeWidth="3.5"
-                strokeDasharray="7 7"
-                markerEnd={showCancelRefund ? "url(#arrowRose)" : "url(#arrowEmerald)"}
-                className="bec-dash-flow"
-              />
+              {/* Seller -> Buyer (Product Ship Road) */}
+              {roadSellerToBuyerShip && (
+                <path
+                  d="M 780 78 Q 450 135 120 78"
+                  fill="none"
+                  stroke="#38bdf8"
+                  strokeWidth="4.5"
+                  strokeDasharray="9 7"
+                  markerEnd="url(#arrSky)"
+                  className="bec-dash-flow"
+                />
+              )}
+
+              {/* Bechedaw.com -> Seller (Payout) */}
+              {roadHubToSellerPayout && (
+                <path
+                  d="M 535 55 Q 650 95 780 55"
+                  fill="none"
+                  stroke="#34d399"
+                  strokeWidth="4"
+                  strokeDasharray="8 8"
+                  markerEnd="url(#arrEmerald)"
+                  className="bec-dash-flow"
+                />
+              )}
+
+              {/* Bechedaw.com -> Buyer (Refund Money) */}
+              {roadHubToBuyerRefund && (
+                <path
+                  d="M 365 55 Q 250 95 120 55"
+                  fill="none"
+                  stroke="#fb7185"
+                  strokeWidth="4"
+                  strokeDasharray="8 8"
+                  markerEnd="url(#arrRose)"
+                  className="bec-dash-flow"
+                />
+              )}
             </svg>
 
-            {/* Floating contextual pills */}
-            <div className="pointer-events-none -mt-12 flex flex-wrap items-center justify-center gap-2 sm:-mt-14 sm:gap-3">
-              {activeScene === 0 && (
-                <span className="rounded-full border border-amber-300/70 bg-amber-950/90 px-3 py-1 text-[11px] font-bold text-amber-200 shadow-lg">
-                  ••• Product → Market
+            {/* Active road label pill */}
+            <div className="pointer-events-none -mt-14 flex justify-center">
+              {roadSellerToHub && (
+                <span className="rounded-full border border-amber-300/70 bg-amber-950/90 px-3 py-1 text-[11px] font-bold text-amber-200">
+                  Product → Bechedaw.com
                 </span>
               )}
-              {showChoose && (
-                <span className="rounded-full border border-sky-300/70 bg-sky-950/90 px-3 py-1 text-[11px] font-bold text-sky-200 shadow-lg">
-                  Buyer: Choose Product
+              {roadBuyerToHubMoney && (
+                <span className="rounded-full border border-emerald-300/70 bg-emerald-950/90 px-3 py-1 text-[11px] font-bold text-emerald-200">
+                  Money → Bechedaw.com → Admin Road
                 </span>
               )}
-              {showMoneyToAdmin && (
-                <span className="rounded-full border border-emerald-300/70 bg-emerald-950/90 px-3 py-1 text-[11px] font-bold text-emerald-200 shadow-lg">
-                  ••• Money → Admin
+              {roadSellerToBuyerShip && (
+                <span className="rounded-full border border-sky-300/70 bg-sky-950/90 px-3 py-1 text-[11px] font-bold text-sky-200">
+                  Product Ship: Seller → Buyer
                 </span>
               )}
-              {showProductToBuyer && (
-                <span className="rounded-full border border-sky-300/70 bg-sky-950/90 px-3 py-1 text-[11px] font-bold text-sky-200 shadow-lg">
-                  ••• Product → Buyer
+              {roadHubToSellerPayout && (
+                <span className="rounded-full border border-emerald-300/70 bg-emerald-950/90 px-3 py-1 text-[11px] font-bold text-emerald-200">
+                  Money → Seller
                 </span>
               )}
-              {showPayoutToSeller && (
-                <span className="rounded-full border border-emerald-300/70 bg-emerald-950/90 px-3 py-1 text-[11px] font-bold text-emerald-200 shadow-lg">
-                  ••• Money → Seller
+              {roadAdminToHubRefund && (
+                <span className="rounded-full border border-rose-300/75 bg-rose-950/90 px-3 py-1 text-[11px] font-bold text-rose-200">
+                  Refund Money: Admin → Bechedaw.com
                 </span>
               )}
-              {showCancelRefund && (
-                <span className="rounded-full border border-rose-300/80 bg-rose-950/90 px-3 py-1 text-[11px] font-bold text-rose-200 shadow-lg">
-                  Cancelled ••• Refund Money → Seller/Buyer
+              {roadHubToBuyerRefund && (
+                <span className="rounded-full border border-rose-300/75 bg-rose-950/90 px-3 py-1 text-[11px] font-bold text-rose-200">
+                  Refund Money: Bechedaw.com → Buyer
                 </span>
               )}
             </div>
@@ -571,10 +577,10 @@ function GlowingBrand() {
                   animation: becBrandPulse 2.2s ease-in-out infinite;
                 }
                 @keyframes becDashFlow {
-                  to { stroke-dashoffset: -56; }
+                  to { stroke-dashoffset: -64; }
                 }
                 .bec-dash-flow {
-                  animation: becDashFlow 1.4s linear infinite;
+                  animation: becDashFlow 1.2s linear infinite;
                 }
                 .lens-wrap {
                   transition: left 0.095s linear, top 0.095s linear;
