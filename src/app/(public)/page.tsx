@@ -89,15 +89,43 @@ function ProductMarquee({ listings, categories }: { listings: Listing[]; categor
 
 
 // ===== Glowing Brand — tilted magnifier with handle (black in light / blue in dark) =====
+// ===== Glowing Brand — tilted magnifier with handle (black in light / blue in dark) =====
 function GlowingBrand() {
   const brand = "Bechedaw.com";
   const rest = " Trusted Community Marketplace";
-  const chars = rest.split("");
-  const [phase, setPhase] = useState(0); // 0..1: left->right scan, >1: arc up & return to start
+  const fullText = `${brand}${rest}`;
+  const chars = fullText.split("");
+
+  const textWrapRef = useRef<HTMLDivElement | null>(null);
+  const charRefs = useRef<(HTMLSpanElement | null)[]>([]);
+  const [charCenters, setCharCenters] = useState<number[]>([]);
+  const [phase, setPhase] = useState(0); // 0..0.76: left->right scan from Bechedaw.com, >0.76: arc inside box back to start
+
+  // Measure each character center relative to textWrapRef so lens & magnification stay centered
+  useEffect(() => {
+    const measure = () => {
+      const wrap = textWrapRef.current;
+      if (!wrap) return;
+      const wrapRect = wrap.getBoundingClientRect();
+      if (!wrapRect.width) return;
+
+      const centers = chars.map((_, i) => {
+        const el = charRefs.current[i];
+        if (!el) return wrapRect.width * (i / Math.max(1, chars.length - 1));
+        const r = el.getBoundingClientRect();
+        return r.left + r.width / 2 - wrapRect.left;
+      });
+      setCharCenters(centers);
+    };
+
+    measure();
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
+  }, [chars.length]);
 
   useEffect(() => {
     let rafId = 0;
-    const cycleMs = 4600;
+    const cycleMs = 5400;
     const start = performance.now();
 
     const tick = (now: number) => {
@@ -114,18 +142,24 @@ function GlowingBrand() {
   const scanProgress = isScanning ? phase / 0.76 : 1;
   const returnProgress = isScanning ? 0 : (phase - 0.76) / 0.24;
 
-  // 0..1 across `rest` letters during scan; arcs smoothly up & back during return
-  const activeCenter = isScanning
-    ? scanProgress * (chars.length - 1)
-    : (1 - returnProgress) * (chars.length - 1);
+  // Smooth ease-in-out for scanning across the entire line
+  const easedScan =
+    scanProgress < 0.5
+      ? 2 * scanProgress * scanProgress
+      : 1 - Math.pow(-2 * scanProgress + 2, 2) / 2;
 
-  const lensLeftPercent = isScanning
-    ? 22 + scanProgress * 72
-    : 94 - returnProgress * 72;
+  const wrapWidth = textWrapRef.current?.clientWidth || 0;
+  const startX = charCenters[0] ?? 0;
+  const endX = charCenters[charCenters.length - 1] ?? wrapWidth;
 
+  const activeX = isScanning
+    ? startX + (endX - startX) * easedScan
+    : endX + (startX - endX) * returnProgress;
+
+  const lensLeftPx = activeX;
   const arcLiftPx = isScanning
-    ? -Math.sin(scanProgress * Math.PI) * 10
-    : -10 - Math.sin(returnProgress * Math.PI) * 46;
+    ? -Math.sin(scanProgress * Math.PI) * 6
+    : -6 - Math.sin(returnProgress * Math.PI) * 34;
 
   return (
     <section className="container-shell py-10">
@@ -134,60 +168,72 @@ function GlowingBrand() {
         <div className="pointer-events-none absolute -inset-5 rounded-[26px] bg-emerald-400/25 blur-2xl dark:bg-emerald-500/25" />
         <div className="pointer-events-none absolute -inset-9 rounded-[34px] bg-emerald-300/20 blur-3xl dark:bg-emerald-400/20" />
 
-        <div className="relative overflow-visible rounded-2xl border border-emerald-500/40 bg-gradient-to-br from-emerald-200 via-emerald-100 to-teal-200 px-4 py-12 shadow-[0_18px_50px_rgba(6,78,59,0.3)] dark:from-emerald-950/90 dark:via-slate-950 dark:to-teal-950/90 sm:px-6 sm:py-14">
+        {/* Kept overflow-hidden so the lens always stays inside the board/screen */}
+        <div className="relative overflow-hidden rounded-2xl border border-emerald-500/40 bg-gradient-to-br from-emerald-200 via-emerald-100 to-teal-200 px-4 py-14 shadow-[0_18px_50px_rgba(6,78,59,0.3)] dark:from-emerald-950/90 dark:via-slate-950 dark:to-teal-950/90 sm:px-8 sm:py-16">
           <div className="relative flex items-center justify-center">
-            <div className="relative inline-flex flex-wrap items-center justify-center gap-x-0.5 font-display text-lg font-extrabold tracking-tight sm:flex-nowrap sm:text-2xl md:text-3xl">
-              {/* Bechedaw.com — always glowing green */}
-              <span className="inline-block whitespace-nowrap text-xl text-emerald-600 drop-shadow-[0_0_14px_rgba(16,185,129,0.95)] dark:text-emerald-400 sm:text-2xl md:text-3xl">
-                {brand}
-              </span>
+            <div
+              ref={textWrapRef}
+              className="relative inline-flex flex-wrap items-center justify-center font-display text-lg font-extrabold tracking-tight sm:flex-nowrap sm:text-2xl md:text-3xl"
+            >
+              {chars.map((ch, i) => {
+                const isBrandChar = i < brand.length;
+                const centerX = charCenters[i];
+                const distPx =
+                  centerX !== undefined && isScanning
+                    ? Math.abs(centerX - activeX)
+                    : 9999;
 
-              {/* rest letters — wave magnification under lens */}
-              <span className="relative inline-flex flex-wrap items-center justify-center">
-                {chars.map((ch, i) => {
-                  const dist = Math.abs(i - activeCenter);
-                  const influence = isScanning ? Math.max(0, 1 - dist / 2.2) : 0;
-                  const scale = 1 + influence * 0.42;
-                  const lift = -influence * 6;
+                // Only letters directly under the lens center (radius ~46px) magnify in a wave
+                const radius = 46;
+                const rawInfluence =
+                  ch === " " ? 0 : Math.max(0, 1 - distPx / radius);
+                const influence = rawInfluence * rawInfluence * (3 - 2 * rawInfluence);
 
-                  return (
-                    <span
-                      key={i}
-                      className={`inline-block transition-colors duration-150 ${
-                        ch === " "
-                          ? "w-1.5 sm:w-2"
-                          : influence > 0.25
-                          ? "text-slate-950 drop-shadow-[0_0_8px_rgba(255,255,255,0.75)] dark:text-white"
-                          : "text-slate-700 dark:text-slate-300"
-                      }`}
-                      style={{
-                        transform: `translateY(${lift}px) scale(${scale})`,
-                        transformOrigin: "center bottom",
-                      }}
-                    >
-                      {ch}
-                    </span>
-                  );
-                })}
-              </span>
+                const scale = 1 + influence * 0.45;
+                const lift = -influence * 6;
 
-              {/* Magnifying Glass — tilted lens + collar + handle (no extra dots) */}
+                return (
+                  <span
+                    key={i}
+                    ref={(el) => {
+                      charRefs.current[i] = el;
+                    }}
+                    className={`inline-block ${
+                      ch === " " ? "w-1.5 sm:w-2.5" : ""
+                    } ${
+                      isBrandChar
+                        ? "bec-brand-glow text-emerald-600 dark:text-emerald-400"
+                        : influence > 0.18
+                        ? "text-slate-950 drop-shadow-[0_0_10px_rgba(255,255,255,0.85)] dark:text-white"
+                        : "text-slate-700 dark:text-slate-300"
+                    }`}
+                    style={{
+                      transform: `translateY(${lift}px) scale(${scale})`,
+                      transformOrigin: "center bottom",
+                    }}
+                  >
+                    {ch}
+                  </span>
+                );
+              })}
+
+              {/* Magnifying Glass — larger, tilted lens + collar + handle (no extra dots) */}
               <div
                 aria-hidden="true"
                 className="lens-wrap pointer-events-none absolute"
                 style={{
-                  left: `${lensLeftPercent}%`,
+                  left: `${lensLeftPx}px`,
                   top: `calc(50% + ${arcLiftPx}px)`,
                   transform: "translate(-50%, -50%)",
                 }}
               >
                 <svg
                   viewBox="0 0 140 140"
-                  className="h-24 w-24 overflow-visible drop-shadow-[0_12px_20px_rgba(15,23,42,0.35)] sm:h-28 sm:w-28"
+                  className="h-28 w-28 overflow-visible drop-shadow-[0_14px_22px_rgba(15,23,42,0.38)] sm:h-36 sm:w-36 md:h-40 md:w-40"
                 >
                   <defs>
                     <radialGradient id="becGlassFill" cx="35%" cy="30%" r="70%">
-                      <stop offset="0%" stopColor="#e0f2fe" stopOpacity="0.62" />
+                      <stop offset="0%" stopColor="#e0f2fe" stopOpacity="0.65" />
                       <stop offset="55%" stopColor="#7dd3fc" stopOpacity="0.28" />
                       <stop offset="100%" stopColor="#38bdf8" stopOpacity="0.14" />
                     </radialGradient>
@@ -236,7 +282,7 @@ function GlowingBrand() {
                     <path
                       d="M 32 45 A 32 32 0 0 1 62 28"
                       fill="none"
-                      stroke="rgba(255,255,255,0.75)"
+                      stroke="rgba(255,255,255,0.78)"
                       strokeWidth="4"
                       strokeLinecap="round"
                     />
@@ -249,6 +295,17 @@ function GlowingBrand() {
           <style
             dangerouslySetInnerHTML={{
               __html: `
+                @keyframes becBrandGlow {
+                  0%, 100% {
+                    filter: drop-shadow(0 0 10px rgba(16, 185, 129, 0.72));
+                  }
+                  50% {
+                    filter: drop-shadow(0 0 20px rgba(16, 185, 129, 1));
+                  }
+                }
+                .bec-brand-glow {
+                  animation: becBrandGlow 2.2s ease-in-out infinite;
+                }
                 .lens-wrap {
                   z-index: 30;
                   will-change: left, top, transform;
