@@ -11,7 +11,7 @@ const nextConfig: NextConfig = {
     return [
       {
         source: "/api/:path*",
-        destination: "https://bechedaw-server-5z0r.onrender.com/api/:path*",
+        destination: "https://bechedaw-server-k8g0.onrender.com/api/:path*",
       },
     ];
   },
