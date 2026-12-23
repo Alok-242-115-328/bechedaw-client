@@ -36,11 +36,18 @@ export default function LoginPage() {
   const googleLogin = async () => {
     setGLoading(true);
     try {
+      if (typeof window !== "undefined") {
+        sessionStorage.setItem("bec_google_toast_pending", "1");
+      }
+      const baseUrl = (APP_URL || window.location.origin).replace(/\/$/, "");
       await authClient.signIn.social({
         provider: "google",
-        callbackURL: "https://bechedaw-client-ruby.vercel.app/dashboard/user",
+        callbackURL: `${baseUrl}/dashboard/user?googleAuth=1`,
       });
     } catch (err: any) {
+      if (typeof window !== "undefined") {
+        sessionStorage.removeItem("bec_google_toast_pending");
+      }
       toast.error(err.message || "Google login failed");
       setGLoading(false);
     }
