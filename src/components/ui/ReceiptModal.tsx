@@ -16,7 +16,7 @@ export function orderStatusLabel(value?: string, context: StatusContext = "admin
   if (status === "delivered" || status === "completed") return context === "seller-sales" ? "Completed" : "Received";
   if (status === "cancelled") return "Cancelled";
   if (status === "refunded") return "Refunded";
-  return "Waiting";
+  return "Pending";
 }
 
 export function fulfillmentCopy(value?: string) {
