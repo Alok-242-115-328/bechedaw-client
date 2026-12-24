@@ -13,7 +13,7 @@ export function orderStatusLabel(value?: string, context: StatusContext = "admin
   const status = String(value || "pending").toLowerCase();
   if (status === "confirmed") return "Confirmed";
   if (status === "shipped") return "Shipped";
-  if (status === "delivered" || status === "Delivered") return context === "seller-sales" ? "Delivered" : "Received";
+  if (status === "delivered" || status === "Delivered") return context === "seller-sales" ? "Delivered" : "delivered";
   if (status === "cancelled") return "Cancelled";
   if (status === "refunded") return "Refunded";
   return "Pending";
