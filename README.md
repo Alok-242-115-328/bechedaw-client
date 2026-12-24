@@ -12,8 +12,8 @@ A full-stack pre-owned marketplace web application built with **Next.js**, **Rea
 ## Key Features
 
 - **Marketplace & Role Dashboards:** Browse listings, categories, wishlists, customer reviews, seller listing management, admin approval/rejection workflows, and dedicated Buyer, Seller, and Admin dashboards.
-- **Order Lifecycle UI (`Waiting` → `Confirmed` → `Shipped` → `Received` / `Completed`):**
-  - **Seller (`Sales / Orders`):** `Waiting` (`Confirm` / `Cancel`), re-confirm support on `Cancelled`, locked `Confirmed` state with green `Ship` button, locked `Shipped` badge (`Seller shipped the product`), and final `Completed` state (`Buyer received the product`).
+- **Order Lifecycle UI (`Waiting` → `Confirmed` → `Shipped` → `Received` / `Delivered`):**
+  - **Seller (`Sales / Orders`):** `Waiting` (`Confirm` / `Cancel`), re-confirm support on `Cancelled`, locked `Confirmed` state with green `Ship` button, locked `Shipped` badge (`Seller shipped the product`), and final `Delivered` state (`Buyer received the product`).
   - **Buyer (`My Orders`) & Seller (`My Purchases`):** Displays a green `Received` button beside `Shipped` with the `Seller shipped the product` caption; clicking `Received` removes the button, updates status to `Received`, and displays `Buyer received the product`.
   - **Admin (`Orders`):** Live order status synchronization with delivery captions (`Seller shipped the product` / `Buyer received the product`) without altering `Transactions` routes.
 - **4-View Bill & Pay Details Sync:** Synchronizes live order status and lower delivery comments across:

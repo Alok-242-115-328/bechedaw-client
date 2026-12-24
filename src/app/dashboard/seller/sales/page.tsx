@@ -122,7 +122,7 @@ export default function SellerSalesPage() {
                         ) : status === "shipped" ? (
                           <div className="leading-tight"><span className="inline-flex rounded-full bg-sky-100 px-2.5 py-1 text-xs font-semibold text-sky-700 dark:bg-sky-900/40 dark:text-sky-300">Shipped / Awaiting buyer</span><div className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">Seller shipped the product</div></div>
                         ) : status === "delivered" ? (
-                          <div className="leading-tight"><span className="inline-flex rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-semibold text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300">Completed</span><div className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">{fulfillmentCopy(status)}</div></div>
+                          <div className="leading-tight"><span className="inline-flex rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-semibold text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300">Delivered</span><div className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">{fulfillmentCopy(status)}</div></div>
                         ) : (
                           <span className="text-xs text-slate-500 dark:text-slate-400">—</span>
                         )}

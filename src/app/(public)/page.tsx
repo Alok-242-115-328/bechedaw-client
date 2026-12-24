@@ -96,8 +96,8 @@ function GlowingBrand() {
   const brand = "Bechedaw.com";
   const rest = " Trusted Community Marketplace";
   const [step, setStep] = useState(0);
-  const [scene, setScene] = useState(0); // 0..6 completed+ship, 7..10 cancel & refund
-  const [modeOverride, setModeOverride] = useState<"auto" | "completed" | "refund">("auto");
+  const [scene, setScene] = useState(0); // 0..6 Delivered+ship, 7..10 cancel & refund
+  const [modeOverride, setModeOverride] = useState<"auto" | "Delivered" | "refund">("auto");
 
   const scanSteps = 92;
   const returnSteps = 26;
@@ -118,7 +118,7 @@ function GlowingBrand() {
   }, []);
 
   const activeScene =
-    modeOverride === "completed"
+    modeOverride === "Delivered"
       ? scene % 7
       : modeOverride === "refund"
         ? 7 + (scene % 4)
@@ -254,7 +254,7 @@ function GlowingBrand() {
             </div>
 
             <div className="inline-flex rounded-lg border border-slate-700/80 bg-slate-900/85 p-0.5 text-[10px] sm:text-xs">
-              {(["auto", "completed", "refund"] as const).map((mode) => (
+              {(["auto", "Delivered", "refund"] as const).map((mode) => (
                 <button
                   key={mode}
                   type="button"

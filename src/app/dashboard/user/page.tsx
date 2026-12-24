@@ -50,7 +50,7 @@ export default function UserDashboard() {
   const cards = [
     ["Total Orders", activeOrderCount ?? s.totalOrders ?? "-"],
     ["Pending", s.pending ?? "-"],
-    ["Completed", s.completed ?? "-"],
+    ["Delivered", s.Delivered ?? "-"],
     ["Total Spent", formatBDT(paidTotal ?? s.totalSpent ?? 0)],
   ];
   const rows = (data?.monthlyOrders || data?.series || []).map((d:any) => ({ label: formatLabel(String(d.label || d.month || ""), range), orders: Number(d.orders||0), spent: Number(d.spent||d.revenue||0) }));

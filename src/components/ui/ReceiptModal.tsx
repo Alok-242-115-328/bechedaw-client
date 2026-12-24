@@ -13,7 +13,7 @@ export function orderStatusLabel(value?: string, context: StatusContext = "admin
   const status = String(value || "pending").toLowerCase();
   if (status === "confirmed") return "Confirmed";
   if (status === "shipped") return "Shipped";
-  if (status === "delivered" || status === "completed") return context === "seller-sales" ? "Completed" : "Received";
+  if (status === "delivered" || status === "Delivered") return context === "seller-sales" ? "Delivered" : "Received";
   if (status === "cancelled") return "Cancelled";
   if (status === "refunded") return "Refunded";
   return "Pending";
@@ -22,7 +22,7 @@ export function orderStatusLabel(value?: string, context: StatusContext = "admin
 export function fulfillmentCopy(value?: string) {
   const status = String(value || "pending").toLowerCase();
   if (status === "shipped") return "Seller shipped the product";
-  if (status === "delivered" || status === "completed") return "Buyer received the product";
+  if (status === "delivered" || status === "Delivered") return "Buyer received the product";
   return "";
 }
 

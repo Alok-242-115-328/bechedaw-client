@@ -45,7 +45,7 @@ export interface Order {
   buyer?: User | string;
   seller?: User | string;
   amount: number;
-  status: "pending" | "confirmed" | "completed" | "cancelled" | string;
+  status: "pending" | "confirmed" | "Delivered" | "cancelled" | string;
   paymentStatus: "unpaid" | "paid" | "failed" | string;
   transactionId?: string;
   shippingAddress?: string;

@@ -59,7 +59,7 @@ export function isRefunded(order: any) {
 export function effectiveStatus(order: any): FulfillmentStatus {
   if (isRefunded(order)) return "refunded";
   const raw = String(order?.rawStatus || order?.status || "pending").toLowerCase();
-  if (raw === "delivered" || raw === "completed") return "delivered";
+  if (raw === "delivered" || raw === "Delivered") return "delivered";
   if (raw === "shipped") return "shipped";
   if (raw === "cancelled") return "cancelled";
   if (raw === "confirmed") return "confirmed";
@@ -74,7 +74,7 @@ export function displayStatus(order: any): FulfillmentStatus {
 
 export function isPaidOrder(order: any) {
   const payment = String(order?.paymentStatus ?? order?.rawPaymentStatus ?? "").toLowerCase();
-  return payment === "paid" || payment === "success" || payment === "completed" || payment === "confirmed";
+  return payment === "paid" || payment === "success" || payment === "Delivered" || payment === "confirmed";
 }
 
 export function netAmount(order: any) {
