@@ -1,188 +1,178 @@
-﻿import { env } from "../../config/env";
-import { Listing } from "../listings/listing.model";
+﻿"use client";
+import { useState } from "react";
+import Link from "next/link";
+import { ArrowUpRight, Send, Sparkles, X } from "lucide-react";
+import { apiPost } from "@/lib/api";
 
-const FAQ = `Bechedaw is a community marketplace for pre-owned goods (all prices in BDT).
-- How to buy: Browse Listings -> open a listing -> click Buy Now to create an order -> complete checkout -> track status (pending -> confirmed -> shipped -> delivered).
-- Payment method: Checkout supports Stripe-based payment verification; prices are verified server-side (never trust frontend price).
-- Admin protection & security: Public listings require admin approval before going live; role/ownership guards protect actions; orders and payments are verified on the server.
-- Selling: Register with Sell intent -> submit seller application -> wait for admin approval -> create listings.`;
+type Msg = { role: "user" | "assistant"; text: string };
 
-function parseBudgetMax(query: string): number | null {
-  const q = query.toLowerCase();
-  const match =
-    q.match(/(?:under|below|max|upto|up to|<=|<)\s*(\d+(?:\.\d+)?)\s*(k)?/i) ||
-    q.match(/(\d+(?:\.\d+)?)\s*(k)?\s*(?:under|below)/i);
-  if (!match) return null;
-  const num = Number(match[1]);
-  if (Number.isNaN(num)) return null;
-  return match[2] ? num * 1000 : num;
-}
+const AUTO_QUESTIONS = [
+  "Under 5k BDT",
+  "How to buy?",
+  "Payment method?",
+  "Admin security?",
+];
 
-function conditionNote(condition?: string, rating?: number): string {
-  const c = String(condition || "").toLowerCase();
-  const ratingText = rating && rating > 0 ? ` (${rating.toFixed(1)}★)` : "";
-  if (c === "new") return `Brand new condition${ratingText} — lowest risk.`;
-  if (c === "like-new") return `Like-new condition${ratingText} — usually reliable, still inspect photos.`;
-  if (c === "good") return `Used/good condition${ratingText} — ask seller for recent photos & battery/wear check.`;
-  return `Check seller details & listing photos before ordering${ratingText}.`;
-}
-
-function answerNonProductIntent(query: string): string | null {
-  const q = query.toLowerCase();
-
-  if (/(how to buy|buy|order|checkout|deliver|delivered|track)/.test(q)) {
-    return [
-      "How to buy on Bechedaw.com:",
-      "1. Open a listing and click Buy Now to create an order.",
-      "2. Proceed to Checkout and complete payment.",
-      "3. Track your order flow: pending -> confirmed -> shipped -> delivered (cancelled/refunded if applicable).",
-    ].join("\n");
-  }
-
-  if (/(payment|pay|stripe|method|card|bdt|refund)/.test(q)) {
-    return [
-      "Payment method & billing on Bechedaw.com:",
-      "- Active flow uses Stripe-based checkout/verification with all prices in BDT.",
-      "- Final pricing and payment confirmation are verified server-side (frontend price is never trusted).",
-    ].join("\n");
-  }
-
-  if (/(admin|security|protected|safe|scam|verify|approval|guard)/.test(q)) {
-    return [
-      "Admin protection & security:",
-      "- Listings go through admin approval before appearing publicly.",
-      "- Role & ownership guards block unauthorized actions (e.g., buying your own listing).",
-      "- Orders and payments are validated server-side, and historical records stay protected.",
-    ].join("\n");
-  }
-
-  if (/(sell|seller|create listing|apply)/.test(q)) {
-    return [
-      "How to sell on Bechedaw.com:",
-      "1. Register with Sell intent and submit a seller application.",
-      "2. Wait for admin approval.",
-      "3. Create listings from Seller Dashboard -> My Listings.",
-    ].join("\n");
-  }
-
-  return null;
-}
-
-function localRecommend(query: string, listings: any[]) {
-  const intentReply = answerNonProductIntent(query);
-  if (intentReply) return intentReply;
-
-  const q = query.toLowerCase();
-  const asksQuality = /(good|bad|worth|quality|reliable|safe|recommend|best|review)/.test(q);
-  const budget = parseBudgetMax(query);
-  const tokens = q.split(/\s+/).filter((t) => t.length > 1 && !["under", "below", "k"].includes(t));
-
-  let filtered = listings;
-  if (budget !== null) {
-    const withinBudget = listings.filter((l) => Number(l.price) <= budget);
-    if (withinBudget.length) filtered = withinBudget;
-  }
-
-  const picks = filtered
-    .filter((l) =>
-      tokens.some((tok) =>
-        [l.title, l.description, l.location, l.condition].some((v) =>
-          String(v || "").toLowerCase().includes(tok)
-        )
-      )
-    )
-    .slice(0, 3);
-
-  const chosen = picks.length ? picks : filtered.slice(0, 3);
-  if (!chosen.length) {
-    return "No approved listings matched your filter right now. Try adjusting your price or location filter on Browse Listings.";
-  }
-
-  const lines = chosen.map((l) => {
-    const rating = Number(l.averageRating ?? l.rating ?? 0);
-    const note = conditionNote(l.condition, rating);
-    return `- ${l.title} (${Number(l.price).toLocaleString("en-BD")} BDT, ${l.condition}, ${l.location})\n  ${note}\n  /listings/${l._id}`;
+function renderMessageContent(text: string, isUser: boolean) {
+  const parts = text.split(/(\/listings\/[a-zA-Z0-9_-]+)/g);
+  return parts.map((part, idx) => {
+    if (part.startsWith("/listings/")) {
+      return (
+        <Link
+          key={`${part}-${idx}`}
+          href={part}
+          className={`mt-1.5 inline-flex max-w-full items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-medium transition ${
+            isUser
+              ? "border-white/30 bg-white/15 text-white hover:bg-white/25"
+              : "border-emerald-400/35 bg-emerald-500/15 text-emerald-700 hover:bg-emerald-500/25 dark:text-emerald-200"
+          }`}
+        >
+          <span className="truncate">View listing</span>
+          <ArrowUpRight className="h-3.5 w-3.5 shrink-0" />
+        </Link>
+      );
+    }
+    return (
+      <span key={idx} className="break-words [overflow-wrap:anywhere]">
+        {part}
+      </span>
+    );
   });
-
-  const header = asksQuality
-    ? "Here is a quick quality & value check based on real listing data:"
-    : "Here are real Bechedaw listings I found:";
-
-  return `${header}\n${lines.join("\n")}\n\nOpen any listing to inspect full details and reviews.`;
 }
 
-export async function chatAssistant(message: string) {
-  const intentReply = answerNonProductIntent(message);
+export function BechedawAssistant() {
+  const [open, setOpen] = useState(false);
+  const [input, setInput] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [msgs, setMsgs] = useState<Msg[]>([
+    {
+      role: "assistant",
+      text: "Hi! I'm Bechedaw Assistant. Ask for pre-owned recommendations, categories, or platform help. I only suggest real platform results.",
+    },
+  ]);
 
-  const listings = await Listing.find({ status: "approved" })
-    .populate("category", "name")
-    .sort({ views: -1, createdAt: -1 })
-    .limit(12)
-    .lean();
+  const sendMessage = async (rawMessage?: string) => {
+    const message = (rawMessage ?? input).trim();
+    if (!message || loading) return;
+    setMsgs((m) => [...m, { role: "user", text: message }]);
+    if (rawMessage === undefined) setInput("");
+    setLoading(true);
+    try {
+      const res = await apiPost<{ data: { reply: string } }>("/api/ai/chat", { message });
+      setMsgs((m) => [...m, { role: "assistant", text: res.data.reply }]);
+    } catch (e: any) {
+      setMsgs((m) => [
+        ...m,
+        { role: "assistant", text: e.message || "Assistant is unavailable. Please try again." },
+      ]);
+    } finally {
+      setLoading(false);
+    }
+  };
 
-  const budget = parseBudgetMax(message);
-  const sortedListings =
-    budget !== null
-      ? [...listings].sort((a: any, b: any) => {
-          const aOk = Number(a.price) <= budget ? 0 : 1;
-          const bOk = Number(b.price) <= budget ? 0 : 1;
-          return aOk - bOk || Number(a.price) - Number(b.price);
-        })
-      : listings;
+  return (
+    <div className="fixed bottom-5 right-5 z-50">
+      {open && (
+        <div className="relative mb-3 w-[350px] max-w-[calc(100vw-2rem)] overflow-hidden rounded-2xl border border-emerald-500/30 bg-white shadow-2xl shadow-emerald-950/25 dark:border-emerald-400/25 dark:bg-slate-950">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -top-24 left-1/2 h-44 w-72 -translate-x-1/2 rounded-full bg-gradient-to-r from-emerald-400/20 via-teal-300/20 to-cyan-400/20 blur-3xl"
+          />
 
-  const context = sortedListings.map((l: any) => ({
-    id: String(l._id),
-    title: l.title,
-    price: l.price,
-    priceFormatted: `${Number(l.price).toLocaleString("en-BD")} BDT`,
-    condition: l.condition,
-    location: l.location,
-    category: l.category?.name,
-    rating: Number(l.averageRating ?? l.rating ?? 0),
-    qualityNote: conditionNote(l.condition, Number(l.averageRating ?? l.rating ?? 0)),
-    url: `/listings/${l._id}`,
-  }));
+          <div className="relative flex items-center justify-between bg-gradient-to-r from-emerald-700 via-teal-700 to-brand px-4 py-3 text-white">
+            <div className="flex items-center gap-2.5">
+              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white/15 ring-1 ring-white/30">
+                <Sparkles className="h-4 w-4 text-emerald-200" />
+              </span>
+              <div>
+                <p className="font-semibold leading-tight">Bechedaw Assistant</p>
+                <p className="text-xs text-teal-100">Real listings only · BDT</p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setOpen(false)}
+              aria-label="Close assistant"
+              className="rounded-lg p-1 text-white/85 transition hover:bg-white/15 hover:text-white"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
 
-  if (!env.GEMINI_API_KEY) {
-    return {
-      reply: localRecommend(message, sortedListings),
-      source: "local-fallback",
-      listings: intentReply ? [] : context.slice(0, 5),
-    };
-  }
+          <div className="relative flex flex-wrap gap-1.5 border-b border-slate-200/80 bg-slate-50/90 px-3 py-2 dark:border-slate-800 dark:bg-slate-900/80">
+            {AUTO_QUESTIONS.map((q) => (
+              <button
+                key={q}
+                type="button"
+                disabled={loading}
+                onClick={() => sendMessage(q)}
+                className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-medium text-emerald-800 transition hover:border-emerald-500/60 hover:bg-emerald-500/20 disabled:opacity-50 dark:text-emerald-200"
+              >
+                {q}
+              </button>
+            ))}
+          </div>
 
-  const prompt = `You are Bechedaw Assistant for a pre-owned marketplace.
-Rules:
-- For FAQ / buying / payment (Stripe) / admin security questions, answer directly and accurately from FAQ without forcing listing cards.
-- For product/budget/location/quality questions, recommend ONLY from the provided listings with exact /listings/<id> paths.
-- ALWAYS display prices in BDT (e.g., "15,000 BDT"). NEVER use "$" or "USD".
-- When users ask if a product is good/bad/worth it, give a concise, honest assessment using condition, rating, and price.
-- Keep answers concise and helpful.
-FAQ:
-${FAQ}
+          <div className="relative h-80 space-y-3 overflow-y-auto overflow-x-hidden bg-slate-50/90 p-3 dark:bg-slate-950/90">
+            {msgs.map((m, i) => {
+              const isUser = m.role === "user";
+              return (
+                <div
+                  key={i}
+                  className={`min-w-0 max-w-[88%] overflow-hidden rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed whitespace-pre-line break-words [overflow-wrap:anywhere] ${
+                    isUser
+                      ? "ml-auto bg-brand text-white shadow-sm"
+                      : "border border-slate-200/90 bg-white text-slate-700 shadow-sm dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200"
+                  }`}
+                >
+                  {renderMessageContent(m.text, isUser)}
+                </div>
+              );
+            })}
+            {loading && (
+              <div className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-1 text-xs text-slate-500 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400">
+                <Sparkles className="h-3.5 w-3.5 animate-spin text-emerald-500" />
+                <span>Thinking...</span>
+              </div>
+            )}
+          </div>
 
-Available approved listings JSON:
-${JSON.stringify(context)}
+          <div className="relative flex gap-2 border-t border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-900">
+            <input
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              onKeyDown={(e) => e.key === "Enter" && sendMessage()}
+              className="input min-w-0 flex-1 py-2"
+              placeholder="Ask for a phone under 20k..."
+            />
+            <button
+              type="button"
+              onClick={() => sendMessage()}
+              disabled={loading}
+              className="btn-primary shrink-0 px-3 disabled:opacity-60"
+              aria-label="Send message"
+            >
+              <Send className="h-4 w-4" />
+            </button>
+          </div>
+        </div>
+      )}
 
-User message: ${message}`;
-
-  try {
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/${env.GEMINI_MODEL}:generateContent?key=${env.GEMINI_API_KEY}`;
-    const r = await fetch(url, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] }),
-    });
-    if (!r.ok) throw new Error(`Gemini error ${r.status}`);
-    const json: any = await r.json();
-    const rawReply = json?.candidates?.[0]?.content?.parts?.[0]?.text || localRecommend(message, sortedListings);
-    const reply = rawReply.replace(/\$\s?([\d,]+(?:\.\d{1,2})?)/g, "$1 BDT");
-    return { reply, source: "gemini", listings: intentReply ? [] : context.slice(0, 5) };
-  } catch {
-    return {
-      reply: localRecommend(message, sortedListings),
-      source: "local-fallback",
-      listings: intentReply ? [] : context.slice(0, 5),
-    };
-  }
+      <div className="relative inline-flex">
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute -inset-1 rounded-full bg-gradient-to-r from-emerald-400/50 via-teal-300/40 to-cyan-400/50 opacity-75 blur-md animate-pulse"
+        />
+        <button
+          suppressHydrationWarning
+          type="button"
+          onClick={() => setOpen((v) => !v)}
+          className="btn-primary relative h-14 w-14 rounded-full border border-emerald-200/40 shadow-xl transition hover:scale-105"
+          aria-label="Open Bechedaw Assistant"
+        >
+          <Sparkles className="h-6 w-6" />
+        </button>
+      </div>
+    </div>
+  );
 }
